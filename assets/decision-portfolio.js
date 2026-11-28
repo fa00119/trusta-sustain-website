@@ -170,11 +170,15 @@
       typeof record.next === 'string' && record.next.length <= 200;
   }
 
-  get('portfolio-import').addEventListener('change', async event => {
+  let importQueue = Promise.resolve();
+  get('portfolio-import').addEventListener('change', event => {
     const input = event.target;
     const file = input.files[0];
     input.value = '';
-    if (!file) return;
+    if (file) importQueue = importQueue.then(() => openSavedRecords(file));
+  });
+
+  async function openSavedRecords(file) {
     try {
       if (file.size > 2000000) throw Error('File too large.');
       const saved = JSON.parse(await file.text());
@@ -192,7 +196,7 @@
     } catch {
       feedback.textContent = 'Could not open this file. Choose a valid Trusta portfolio JSON file under 2 MB.';
     }
-  });
+  }
   get('portfolio-print').addEventListener('click', () => window.print());
   const today = new Date();
   month.value = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0');
