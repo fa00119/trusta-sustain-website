@@ -3,7 +3,7 @@
 </style></head><body><div class="cf-page"><header class="nav"><div class="container nav-inner"><a class="brand" href="/"><span class="mark"></span><span>TRUSTA SUSTAIN</span></a><button class="menu" aria-label="Open navigation">☰</button><nav class="nav-links"><a href="/products.html">Technology</a><a href="/environmental-sustainability.html">Environmental &amp; ESG</a><a href="/esi-services.html">Full catalog</a><a class="btn btn-accent" href="/contact.html">Contact</a></nav></div></header><main>
 <section class="cf-hero cf-shell"><span class="cf-eyebrow">ESI · Carbon-to-Cash concept laboratory</span><h1>Turn carbon exposure<br>into <em>decision intelligence.</em></h1><p>Explore three interactive, fictional decision workflows: carbon-price sensitivity, carbon credit and offset integrity, and incentive documentation readiness. The outputs are illustrative math or checklists, not a carbon-tax bill, eligibility determination, compliance credit approval, verified savings or financial forecast.</p><div class="cf-topnav"><a class="strong" href="/esi-services.html">Explore all 22 ESI pathways →</a><a href="/esi-evidence-explorer.html">GHG evidence explorer</a><a href="https://conform.trusta-sustain.com">CONFORM demo</a><a href="https://poweros.trusta-sustain.com">PowerOS demo</a></div></section>
 <section class="cf-shell"><div class="cf-tabs" role="tablist" aria-label="ESI financial demo examples"><button type="button" role="tab" class="cf-tab" aria-selected="true" aria-controls="cf-carbon" id="cf-tab-carbon" data-panel="carbon">01 · Carbon exposure</button><button type="button" role="tab" class="cf-tab" aria-selected="false" aria-controls="cf-offset" id="cf-tab-offset" data-panel="offset">02 · Offset integrity</button><button type="button" role="tab" class="cf-tab" aria-selected="false" aria-controls="cf-incentive" id="cf-tab-incentive" data-panel="incentive">03 · Incentive evidence</button></div>
-<div class="cf-panel active" id="cf-carbon" role="tabpanel" aria-labelledby="cf-tab-carbon"><div class="cf-kpis"><div class="cf-kpi"><span>Gross illustrative exposure</span><strong id="cf-gross">$0</strong><small>Annual, before measures</small></div><div class="cf-kpi"><span>Modeled net exposure</span><strong id="cf-net">$0</strong><small>After projected emissions reduction</small></div><div class="cf-kpi"><span>Modeled annual value</span><strong id="cf-avoided">$0</strong><small>Gross minus net; not verified savings</small></div></div>
+<div class="cf-panel active" id="cf-carbon" role="tabpanel" aria-labelledby="cf-tab-carbon"><div class="cf-kpis"><div class="cf-kpi"><span>Illustrative exposure before measures</span><strong id="cf-gross">—</strong><small>Annual, after assumed allowances</small></div><div class="cf-kpi"><span>Modeled net exposure</span><strong id="cf-net">—</strong><small>After projected emissions reduction</small></div><div class="cf-kpi"><span>Modeled annual value</span><strong id="cf-avoided">—</strong><small>Before minus after; not verified savings</small></div></div>
 <div class="cf-grid"><div class="cf-card"><h2>Illustrative inputs</h2><div class="cf-field"><label for="cf-emissions">Emissions baseline (metric tonnes CO₂e / year)</label><input id="cf-emissions" type="number" min="0" max="100000000" step="100" value="12000"><small class="cf-help">Fictional starting amount, not metered or assured data</small></div>
 <div class="cf-field"><label for="cf-price">Assumed carbon price (USD / tCO₂e)</label><input id="cf-price" type="number" min="0" max="10000" step="1" value="65"><small class="cf-help">User-selected hypothetical value; not a quote or live tax rate</small></div>
 <div class="cf-field"><label for="cf-coverage">Illustrative covered fraction (%)</label><input id="cf-coverage" type="number" min="0" max="100" step="5" value="80"><small class="cf-help">Not a determination that this company is regulated</small></div>
@@ -11,7 +11,7 @@
 <div class="cf-field"><label for="cf-reduction">Potential gross emissions reduction (tCO₂e/year)</label><input id="cf-reduction" type="number" min="0" max="100000000" step="100" value="1800"><small class="cf-help">Modeled only; reductions cannot exceed baseline in calculations</small></div>
 <div class="cf-field"><label for="cf-capex">Illustrative one-time project cost (USD)</label><input id="cf-capex" type="number" min="0" max="1000000000" step="1000" value="125000"></div>
 <div class="cf-field"><label for="cf-incentive">Hypothetical incentive amount (USD)</label><input id="cf-incentive" type="number" min="0" max="1000000000" step="1000" value="25000"><small class="cf-help">Not verified eligibility, availability or award</small></div></div>
-<div class="cf-card"><h2>Model transparency</h2><div class="cf-ribbon"><strong>Assumed covered emissions</strong><p id="cf-covered">—</p><strong>Assumed payable tonnes before / after</strong><p id="cf-tonnes">—</p><strong>Net illustrative project cost</strong><p id="cf-cost">—</p></div><div class="cf-bar" aria-hidden="true"><div id="cf-reduction-bar"></div></div><p id="cf-summary" aria-live="polite">Scenario updates after input changes.</p><button type="button" id="cf-download" style="border:1px solid #82e8cd;border-radius:10px;padding:12px 16px;background:#83eacc;color:#072920;font-weight:800;cursor:pointer;margin:10px 0">Download synthetic decision brief (.txt) ↓</button><p class="cf-help">Local report export: calculations, assumptions and limitations; no data is sent to Trusta.</p><div class="cf-ribbon"><strong>Explicit model equations</strong><p class="cf-formula">payable_before = max(0, baseline × covered_fraction − allowances)</p><p class="cf-formula">payable_after = max(0, max(0,baseline − reduction) × covered_fraction − allowances)</p><p class="cf-formula">modeled_value = (payable_before − payable_after) × assumed_price</p><p class="cf-formula">net_project_cost = max(0, capital_cost − hypothetical_incentive)</p></div><p>This simplified model intentionally excludes transaction costs, time value of money, baseline drift, allocation rules, jurisdiction-specific compliance obligations, leakage, rebound, tax treatment and verification. Free allowances, carbon taxes, offset credits and CBAM certificates are not interchangeable legal instruments.</p></div></div></div>
+<div class="cf-card"><h2>Model transparency</h2><div class="cf-ribbon"><strong>Assumed covered emissions</strong><p id="cf-covered">—</p><strong>Assumed payable tonnes before / after</strong><p id="cf-tonnes">—</p><strong>Net illustrative project cost</strong><p id="cf-cost">—</p></div><div class="cf-bar" aria-hidden="true"><div id="cf-reduction-bar"></div></div><p id="cf-summary" aria-live="polite">Scenario updates after input changes.</p><button type="button" id="cf-download" disabled style="border:1px solid #82e8cd;border-radius:10px;padding:12px 16px;background:#83eacc;color:#072920;font-weight:800;cursor:pointer;margin:10px 0">Download synthetic decision brief (.txt) ↓</button><p class="cf-help">Local report export: calculations, assumptions and limitations; no data is sent to Trusta.</p><div class="cf-ribbon"><strong>Explicit model equations</strong><p class="cf-formula">payable_before = max(0, baseline × covered_fraction − allowances)</p><p class="cf-formula">payable_after = max(0, max(0,baseline − reduction) × covered_fraction − allowances)</p><p class="cf-formula">modeled_value = (payable_before − payable_after) × assumed_price</p><p class="cf-formula">net_project_cost = max(0, capital_cost − hypothetical_incentive)</p></div><p>This simplified model intentionally excludes transaction costs, time value of money, baseline drift, allocation rules, jurisdiction-specific compliance obligations, leakage, rebound, tax treatment and verification. Free allowances, carbon taxes, offset credits and CBAM certificates are not interchangeable legal instruments.</p></div></div></div>
 <div class="cf-panel" id="cf-offset" role="tabpanel" aria-labelledby="cf-tab-offset"><div class="cf-grid"><div class="cf-card"><h2>Fictional offset integrity screening</h2><p>Tick only if a reviewed document supports each proposition. This is a classroom-like screening—not a registry lookup, legal claim approval or a purchase recommendation.</p><div class="cf-checklist" id="cf-offset-checks">
 <label><input type="checkbox" data-offset="registry"> <span>Registry and project ID are independently traceable<small>Registry, program, project ID and issuance source are identified</small></span></label>
 <label><input type="checkbox" data-offset="serial"> <span>Serial/vintage and issuance/retirement status documented<small>Not merely a broker spreadsheet or promotional statement</small></span></label>
@@ -32,11 +32,56 @@
 <script>
 (function(){'use strict';const tabs=[...document.querySelectorAll('[data-panel]')];function switchTab(name){tabs.forEach(t=>{const active=t.dataset.panel===name;t.setAttribute('aria-selected',String(active));t.tabIndex=active?0:-1});document.querySelectorAll('.cf-panel').forEach(p=>p.classList.toggle('active',p.id==='cf-'+name));}tabs.forEach(t=>{t.addEventListener('click',()=>switchTab(t.dataset.panel));t.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const i=tabs.indexOf(t);let next=tabs[(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length];next.focus();switchTab(next.dataset.panel);}})});
 const ids=['emissions','price','coverage','free','reduction','capex','incentive'];const money=x=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(x);const num=x=>new Intl.NumberFormat('en-US',{maximumFractionDigits:1}).format(x);
-function read(id){const x=document.getElementById('cf-'+id),n=Number(x.value);const max=Number(x.max);return Number.isFinite(n)?Math.max(0,Math.min(max,n)):0}
-function calculate(){const e=read('emissions'),p=read('price'),coverage=read('coverage')/100,allowances=read('free'),reduction=Math.min(read('reduction'),e),cost=read('capex'),incentive=read('incentive');const before=Math.max(0,e*coverage-allowances),after=Math.max(0,(e-reduction)*coverage-allowances);const gross=before*p,net=after*p,value=(before-after)*p;document.getElementById('cf-gross').textContent=money(gross);document.getElementById('cf-net').textContent=money(net);document.getElementById('cf-avoided').textContent=money(value);document.getElementById('cf-covered').textContent=num(e*coverage)+' tCO₂e/year (assumed)';document.getElementById('cf-tonnes').textContent=num(before)+' / '+num(after)+' tCO₂e/year';document.getElementById('cf-cost').textContent=money(Math.max(0,cost-incentive))+' (before operating costs)';document.getElementById('cf-reduction-bar').style.width=(e?Math.min(100,100*reduction/e):0)+'%';document.getElementById('cf-summary').textContent='Projected '+num(reduction)+' tCO₂e reduction · '+money(value)+' modeled annual avoided exposure. No assumption about actual jurisdiction eligibility, realised abatement, carbon-credit sale, offset claim or incentive award.'}
-ids.forEach(id=>document.getElementById('cf-'+id).addEventListener('input',calculate));calculate();
-document.getElementById('cf-download').addEventListener('click',()=>{
- const values=Object.fromEntries(ids.map(id=>[id,read(id)]));
+const outputIds = ['gross', 'net', 'avoided', 'covered', 'tonnes', 'cost'];
+const download = document.getElementById('cf-download');
+const summary = document.getElementById('cf-summary');
+function readScenario() {
+ const values = {};
+ let complete = true;
+ for (const id of ids) {
+  const input = document.getElementById('cf-' + id);
+  const value = input.valueAsNumber;
+  const valid = Number.isFinite(value) && value >= Number(input.min) && value <= Number(input.max);
+  if (valid) input.removeAttribute('aria-invalid');
+  else {
+   input.setAttribute('aria-invalid', 'true');
+   complete = false;
+  }
+  values[id] = value;
+ }
+ return complete ? values : null;
+}
+function calculate() {
+ const values = readScenario();
+ download.disabled = !values;
+ const bar = document.getElementById('cf-reduction-bar');
+ if (!values) {
+  for (const id of outputIds) document.getElementById('cf-' + id).textContent = '—';
+  bar.style.width = '0%';
+  summary.textContent = 'Scenario incomplete. Enter a number within the allowed range in each field. Use 0 where an input does not apply.';
+  return null;
+ }
+ const e = values.emissions;
+ const coverage = values.coverage / 100;
+ const reduction = Math.min(values.reduction, e);
+ const before = Math.max(0, e * coverage - values.free);
+ const after = Math.max(0, (e - reduction) * coverage - values.free);
+ const value = (before - after) * values.price;
+ document.getElementById('cf-gross').textContent = money(before * values.price);
+ document.getElementById('cf-net').textContent = money(after * values.price);
+ document.getElementById('cf-avoided').textContent = money(value);
+ document.getElementById('cf-covered').textContent = num(e * coverage) + ' tCO₂e/year (assumed)';
+ document.getElementById('cf-tonnes').textContent = num(before) + ' / ' + num(after) + ' tCO₂e/year';
+ document.getElementById('cf-cost').textContent = money(Math.max(0, values.capex - values.incentive)) + ' (before operating costs)';
+ bar.style.width = (e ? 100 * reduction / e : 0) + '%';
+ summary.textContent = 'Projected ' + num(reduction) + ' tCO₂e reduction · ' + money(value) + ' modeled annual avoided exposure. No assumption about actual jurisdiction eligibility, realised abatement, carbon-credit sale, offset claim or incentive award.';
+ return values;
+}
+ids.forEach(id => document.getElementById('cf-' + id).addEventListener('input', calculate));
+calculate();
+download.addEventListener('click', () => {
+ const values = calculate();
+ if (!values) return;
  const lines=[
   'TRUSTASUSTAIN | ESI SYNTHETIC CARBON DECISION BRIEF',
   'CLASSIFICATION: ILLUSTRATIVE / SIMULATED — NOT VERIFIED, NOT LEGAL OR TAX ADVICE',
@@ -52,7 +97,7 @@ document.getElementById('cf-download').addEventListener('click',()=>{
   'Hypothetical incentive amount (USD): '+values.incentive,
   '',
   'MODELED OUTPUTS (not realized, billable or creditable)',
-  'Gross exposure (USD/year): '+document.getElementById('cf-gross').textContent,
+  'Exposure before measures, after assumed allowances (USD/year): '+document.getElementById('cf-gross').textContent,
   'Net exposure after modeled reduction (USD/year): '+document.getElementById('cf-net').textContent,
   'Illustrative avoided exposure (USD/year): '+document.getElementById('cf-avoided').textContent,
   'Estimated capital cost net of hypothetical incentive: '+document.getElementById('cf-cost').textContent,
