@@ -37,6 +37,41 @@ jobs:
               mimeType: 'application/json',
               buffer: Buffer.from(JSON.stringify({ version: 1, records }))
             });
+            // Delay the first file read and select a conflicting second file while it is pending.
+            const race = await browser.newPage({ viewport: { width: 390, height: 844 } });
+            await race.goto('http://127.0.0.1:8765/decision-portfolio.html');
+            await race.evaluate(() => {
+              const read = File.prototype.text;
+              window.portfolioReads = [];
+              File.prototype.text = function () {
+                window.portfolioReads.push(this.name);
+                if (this.name !== 'first.json') return read.call(this);
+                return new Promise(resolve => {
+                  window.releasePortfolioImport = () => resolve(read.call(this));
+                });
+              };
+            });
+            const orderedImport = (name, records) => race.locator('#portfolio-import').setInputFiles({
+              name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ version: 1, records }))
+            });
+            const original = { month: '2026-10', site: 'QA site', decision: 'Duplicate decision',
+              status: 'approved', forecast: 100, measured: null, next: '' };
+            await orderedImport('first.json', [original]);
+            await race.waitForFunction(() => typeof window.releasePortfolioImport === 'function');
+            await orderedImport('second.json', [
+              { ...original, forecast: 900 },
+              { ...original, month: '2026-11', decision: 'Later selection' }
+            ]);
+            assert.deepEqual(await race.evaluate(() => window.portfolioReads), ['first.json']);
+            await race.evaluate(() => window.releasePortfolioImport());
+            await race.locator('#portfolio-rows').getByText(/Later selection/).waitFor();
+            assert.equal(await race.locator('#portfolio-month').inputValue(), '2026-11');
+            await race.locator('#portfolio-month').fill('2026-10');
+            const duplicate = race.getByRole('row').filter({ hasText: 'Duplicate decision' });
+            assert.equal(await duplicate.getByText('$100.00', { exact: true }).count(), 1);
+            assert.equal(await duplicate.getByText('$900.00', { exact: true }).count(), 0);
+            await race.close();
+
             const entered = { month: '2026-10', site: 'Illustrative Site A', decision: 'QA fixture',
               status: 'measured', forecast: 500, measured: 350, next: '' };
             await page.locator('#portfolio-demo').click();
