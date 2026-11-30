@@ -103,9 +103,26 @@ def test_viewport(page, base, label, mobile):
         assert_ok(hits == [expected], f"{label}: {event_name} recorded once")
         assert_ok(not page.evaluate("JSON.stringify(window.dataLayer).includes('example.invalid')"),
                   f"{label}: page query excluded from custom analytics")
-    page.get_by_text('Analytics preferences', exact=True).click()
-    page.get_by_role('button', name='Decline analytics').click()
-    page.wait_for_function("document.querySelectorAll('script[data-trusta-ga4]').length === 0")
+    peer = page.context.new_page()
+    try:
+        peer.route("https://**/*", lambda route: route.abort())
+        peer.goto(base + "/contact.html", wait_until="domcontentloaded")
+        assert_ok(peer.locator('script[data-trusta-ga4]').count() == 1,
+                  f"{label}: second tab starts with existing consent")
+        page.get_by_text('Analytics preferences', exact=True).click()
+        page.get_by_role('button', name='Decline analytics').click()
+        page.wait_for_function("document.querySelectorAll('script[data-trusta-ga4]').length === 0")
+        peer.wait_for_function("Object.keys(window).some(k => k.startsWith('ga-disable-') && window[k] === true)")
+        peer.get_by_text('Analytics preferences', exact=True).click()
+        assert_ok(peer.get_by_text('Analytics off.', exact=True).is_visible(),
+                  f"{label}: second tab shows consent withdrawn without reload")
+        before = peer.evaluate("() => Array.from(window.dataLayer || []).filter(args => args[0] === 'event').length")
+        peer.evaluate("() => document.addEventListener('click', e => e.preventDefault(), {capture:true, once:true})")
+        peer.locator('a[href="mailto:growth@trusta-sustain.com"]').first.dispatch_event("click")
+        after = peer.evaluate("() => Array.from(window.dataLayer || []).filter(args => args[0] === 'event').length")
+        assert_ok(before == after, f"{label}: withdrawn consent blocks contact events in the second tab")
+    finally:
+        peer.close()
 
 
 
