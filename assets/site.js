@@ -48,11 +48,26 @@ analyticsSettings.addEventListener('click',event=>{
     else startTrustaAnalytics();
   }
   else if(window.__trustaGa4Initialized){
-    window['ga-disable-'+GA4_MEASUREMENT_ID]=true;
-    window.gtag('consent','update',{analytics_storage:'denied'});
+    stopTrustaAnalytics();
     if(localStorageChoiceSaved())location.reload();
   }
 });
+
+function stopTrustaAnalytics(){
+  if(!window.__trustaGa4Initialized)return;
+  window['ga-disable-'+GA4_MEASUREMENT_ID]=true;
+  window.gtag('consent','update',{analytics_storage:'denied'});
+}
+
+window.addEventListener('storage',event=>{
+  if(event.storageArea!==localStorage)return;
+  if(event.key!==analyticsPreferenceKey&&event.key!==null)return;
+  if(event.newValue==='allow')return;
+  analyticsPreference=event.newValue;
+  updateAnalyticsStatus();
+  stopTrustaAnalytics();
+});
+
 function localStorageChoiceSaved(){
   try { return localStorage.getItem(analyticsPreferenceKey)==='deny'; } catch (_) { return false; }
 }
