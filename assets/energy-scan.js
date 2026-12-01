@@ -85,7 +85,7 @@
     const usageUnit = currentUnit();
     const delta = recent.total - earlier.total;
     const percent = earlier.total > 0 ? ' (' + signed(delta / earlier.total * 100, number) + '%)' : '';
-    summary.textContent = (sampleLoaded ? 'Illustrative sample. ' : '') +
+    summary.textContent = (sampleLoaded ? 'Illustrative inputs, including any edits to the sample. ' : '') +
       'Total ' + utility.name.toLowerCase() + ' bill change: ' + signed(delta, money) + percent + '.';
     metrics.replaceChildren();
     changes.replaceChildren();
@@ -145,7 +145,6 @@
   });
 
   form.addEventListener('input', () => {
-    sampleLoaded = false;
     report.hidden = true;
     error.hidden = true;
   });
