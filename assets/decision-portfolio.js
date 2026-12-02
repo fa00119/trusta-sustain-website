@@ -7,6 +7,8 @@
   const feedback = get('portfolio-feedback');
   const labels = { pending: 'Awaiting evidence', approved: 'Approved', measured: 'Outcome recorded' };
   const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+  const rowPrecision = new Intl.NumberFormat('en-US', { useGrouping: false, maximumFractionDigits: 2 });
+  const displayedCents = value => Math.round(Number(rowPrecision.format(value)) * 100);
   const validMonth = value => typeof value === 'string' && /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(value);
   const recordKey = record => JSON.stringify([record.sample === true, record.month, record.site.trim().toLowerCase(), record.decision.trim().toLowerCase()]);
   const demoMonth = '2026-10';
@@ -36,7 +38,7 @@
     const visible = all.filter(record => !selected || record.site === selected);
     const totals = (group, prefix) => {
       const outcomes = group.filter(record => record.status === 'measured');
-      const sum = (group, key) => group.reduce((total, record) => total + record[key], 0);
+      const sum = (group, key) => group.reduce((total, record) => total + displayedCents(record[key]), 0) / 100;
       return [
         ['Forecast · approved and recorded', dollars.format(sum(group.filter(record => record.status !== 'pending'), 'forecast'))],
         ['Measured · recorded outcomes', outcomes.length ? dollars.format(sum(outcomes, 'measured')) : '—'],
