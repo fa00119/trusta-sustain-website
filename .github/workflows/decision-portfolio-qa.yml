@@ -37,6 +37,28 @@ jobs:
               mimeType: 'application/json',
               buffer: Buffer.from(JSON.stringify({ version: 1, records }))
             });
+            const precision = await browser.newPage({ viewport: { width: 390, height: 844 } });
+            await precision.goto('http://127.0.0.1:8765/decision-portfolio.html');
+            const fractionalRows = ['Meter A', 'Meter B'].map(decision => ({
+              month: '2026-10', site: 'QA site', decision, status: 'measured',
+              forecast: 10.005, measured: -1.005, next: ''
+            }));
+            await precision.locator('#portfolio-import').setInputFiles({
+              name: 'fractional.json', mimeType: 'application/json',
+              buffer: Buffer.from(JSON.stringify({ version: 1, records: fractionalRows }))
+            });
+            await precision.getByRole('rowheader', {name:'QA site · Meter A'}).waitFor();
+            const meter = precision.getByRole('row').filter({hasText:'Meter A'});
+            assert.equal(await meter.getByText('$10.01', {exact:true}).count(), 1);
+            assert.equal(await meter.getByText('-$1.01', {exact:true}).count(), 1);
+            assert.deepEqual(await precision.locator('#portfolio-metrics strong').allTextContents(),
+              ['$20.02', '-$2.02', '$20.02']);
+            const precisionExport = precision.waitForEvent('download');
+            await precision.locator('#portfolio-export').click();
+            const precisionSaved = JSON.parse(await readFile(await (await precisionExport).path(), 'utf8'));
+            assert.deepEqual(precisionSaved.records, fractionalRows);
+            await precision.close();
+
             // Delay the first file read and select a conflicting second file while it is pending.
             const race = await browser.newPage({ viewport: { width: 390, height: 844 } });
             await race.goto('http://127.0.0.1:8765/decision-portfolio.html');
