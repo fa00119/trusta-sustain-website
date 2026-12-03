@@ -1,0 +1,72 @@
+name: Electricity scan evidence browser QA
+on:
+  pull_request:
+    paths:
+      - assets/energy-scan.js
+      - facility-electricity-scan.html
+      - decision-review.html
+      - decision-review-sample.html
+      - .github/workflows/electricity-scan-evidence-qa.yml
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright@1.61.0
+      - run: npx playwright install --with-deps chromium
+      - name: Preserve sample provenance through edits
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 &
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch();
+          try {
+            const base = 'http://127.0.0.1:8765';
+            const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+            await page.route('**/*', route => route.request().url().startsWith(base + '/') ? route.continue() : route.abort());
+            await page.goto(base + '/facility-electricity-scan.html');
+            await page.evaluate(() => {
+              window.scanModes = [];
+              window.trackTrustaEvent = (name, data) => {
+                if (name === 'energy_scan_completed') window.scanModes.push(data.mode);
+              };
+            });
+            const report = page.locator('#scan-report');
+            const summary = page.locator('#scan-summary');
+            await page.locator('#load-example').click();
+            assert.match(await summary.innerText(), /Illustrative/);
+            await page.locator('[name="recent-usage"]').fill('95000');
+            assert.equal(await report.isVisible(), false);
+            await page.getByRole('button', {name:'Analyze bills'}).click();
+            assert.match(await summary.innerText(), /Illustrative inputs/);
+            await page.emulateMedia({ media: 'print' });
+            assert.ok(await summary.isVisible());
+            assert.match(await summary.innerText(), /Illustrative inputs/);
+            await page.emulateMedia({ media: 'screen' });
+            await page.getByRole('button', {name:'Clear inputs'}).click();
+            for (const period of ['earlier', 'recent']) {
+              for (const [field, value] of Object.entries({days:'30',usage:'10000',total:'1000'})) {
+                await page.locator('[name="' + period + '-' + field + '"]').fill(value);
+              }
+            }
+            await page.getByRole('button', {name:'Analyze bills'}).click();
+            assert.doesNotMatch(await summary.innerText(), /Illustrative inputs/);
+            assert.deepEqual(await page.evaluate(() => window.scanModes), ['sample', 'sample', 'manual']);
+            await page.getByRole('link', {name:'Turn this into a decision brief'}).click();
+            assert.equal(new URL(page.url()).hash, '#brief');
+            await page.getByRole('link', {name:'See a sample report'}).first().click();
+            assert.equal(new URL(page.url()).pathname, '/decision-review-sample.html');
+            await page.locator('a[href="/decision-review.html#request"]').first().click();
+            assert.equal(new URL(page.url()).hash, '#request');
+            assert.match(await page.locator('#decision-request').getAttribute('href'), /^mailto:/);
+            console.log('Sample provenance survives edit and print; clean manual entry and inquiry navigation passed.');
+          } finally {
+            await browser.close();
+          }
+          JS
