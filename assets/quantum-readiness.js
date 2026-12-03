@@ -3,7 +3,7 @@
 
   const items = [
     ['Cryptographic inventory', 'Document public-key algorithms, protocols, dependencies and owners.'],
-    ['Data protection horizon', 'Identify information requiring long-term confidentiality.'],
+    ['Data protection horizon', 'Identify information that must remain confidential for an extended period.'],
     ['Vendor readiness', 'Obtain documented vendor migration commitments and limitations.'],
     ['Migration roadmap', 'Assign owners, priorities and milestones for migration.'],
     ['Crypto-agility', 'Document algorithm replacement and rollback capabilities.'],
