@@ -8,7 +8,7 @@
   const labels = { pending: 'Awaiting evidence', approved: 'Approved', measured: 'Outcome recorded' };
   const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
   const validMonth = value => typeof value === 'string' && /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(value);
-  const recordKey = record => JSON.stringify([record.month, record.site.trim().toLowerCase(), record.decision.trim().toLowerCase()]);
+  const recordKey = record => JSON.stringify([record.sample === true, record.month, record.site.trim().toLowerCase(), record.decision.trim().toLowerCase()]);
   const demoMonth = '2026-10';
   const demo = [
     { month: demoMonth, site: 'Illustrative Site A', decision: 'Cooling controls', status: 'measured', forecast: 2400, measured: 1680, next: 'Confirm persistence in next month’s meter data.' },
@@ -70,7 +70,7 @@
       const edit = cell('button', 'Edit');
       edit.type = 'button';
       edit.className = 'btn';
-      edit.setAttribute('aria-label', 'Edit ' + record.decision + ' at ' + record.site);
+      edit.setAttribute('aria-label', 'Edit ' + record.decision + ' at ' + record.site + (record.sample ? ' (illustrative)' : ''));
       edit.addEventListener('click', () => {
         editing = record;
         for (const key of ['site', 'decision', 'status', 'forecast', 'measured', 'next']) field(key).value = record[key] ?? '';
@@ -170,11 +170,15 @@
       typeof record.next === 'string' && record.next.length <= 200;
   }
 
-  get('portfolio-import').addEventListener('change', async event => {
+  let importQueue = Promise.resolve();
+  get('portfolio-import').addEventListener('change', event => {
     const input = event.target;
     const file = input.files[0];
     input.value = '';
-    if (!file) return;
+    if (file) importQueue = importQueue.then(() => openSavedRecords(file));
+  });
+
+  async function openSavedRecords(file) {
     try {
       if (file.size > 2000000) throw Error('File too large.');
       const saved = JSON.parse(await file.text());
@@ -187,12 +191,12 @@
       records = [...merged.values()];
       if (saved.records.length) month.value = saved.records.map(record => record.month).sort().at(-1);
       form.reset();
-      feedback.textContent = 'Saved records opened. Existing records with the same month, site and decision were kept.';
+      feedback.textContent = 'Saved records opened. Existing records with the same month, site, decision and evidence type were kept.';
       render();
     } catch {
       feedback.textContent = 'Could not open this file. Choose a valid Trusta portfolio JSON file under 2 MB.';
     }
-  });
+  }
   get('portfolio-print').addEventListener('click', () => window.print());
   const today = new Date();
   month.value = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0');

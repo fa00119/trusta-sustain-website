@@ -37,11 +37,47 @@ jobs:
               mimeType: 'application/json',
               buffer: Buffer.from(JSON.stringify({ version: 1, records }))
             });
-            const entered = { month: '2026-10', site: 'Illustrative Site A', decision: 'QA fixture',
+            // Delay the first file read and select a conflicting second file while it is pending.
+            const race = await browser.newPage({ viewport: { width: 390, height: 844 } });
+            await race.goto('http://127.0.0.1:8765/decision-portfolio.html');
+            await race.evaluate(() => {
+              const read = File.prototype.text;
+              window.portfolioReads = [];
+              File.prototype.text = function () {
+                window.portfolioReads.push(this.name);
+                if (this.name !== 'first.json') return read.call(this);
+                return new Promise(resolve => {
+                  window.releasePortfolioImport = () => resolve(read.call(this));
+                });
+              };
+            });
+            const orderedImport = (name, records) => race.locator('#portfolio-import').setInputFiles({
+              name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ version: 1, records }))
+            });
+            const original = { month: '2026-10', site: 'QA site', decision: 'Duplicate decision',
+              status: 'approved', forecast: 100, measured: null, next: '' };
+            await orderedImport('first.json', [original]);
+            await race.waitForFunction(() => typeof window.releasePortfolioImport === 'function');
+            await orderedImport('second.json', [
+              { ...original, forecast: 900 },
+              { ...original, month: '2026-11', decision: 'Later selection' }
+            ]);
+            assert.deepEqual(await race.evaluate(() => window.portfolioReads), ['first.json']);
+            await race.evaluate(() => window.releasePortfolioImport());
+            await race.locator('#portfolio-rows').getByText(/Later selection/).waitFor();
+            assert.equal(await race.locator('#portfolio-month').inputValue(), '2026-11');
+            await race.locator('#portfolio-month').fill('2026-10');
+            const duplicate = race.getByRole('row').filter({ hasText: 'Duplicate decision' });
+            assert.equal(await duplicate.getByText('$100.00', { exact: true }).count(), 1);
+            assert.equal(await duplicate.getByText('$900.00', { exact: true }).count(), 0);
+            await race.close();
+
+            const entered = { month: '2026-10', site: 'Illustrative Site A', decision: 'Cooling controls',
               status: 'measured', forecast: 500, measured: 350, next: '' };
             await page.locator('#portfolio-demo').click();
             await importRecords([entered]);
-            await rows.getByText(/QA fixture/).waitFor();
+            await rows.getByText('Illustrative Site A · Cooling controls (illustrative)', { exact: true }).waitFor();
+            await rows.getByText('Illustrative Site A · Cooling controls', { exact: true }).waitFor();
             assert.deepEqual(await metrics.locator('strong').allTextContents(),
               ['$500.00', '$350.00', '$500.00', '$3,350.00', '$1,680.00', '$2,400.00']);
             await page.locator('#portfolio-site').selectOption('Illustrative Site A');
@@ -67,15 +103,15 @@ jobs:
             const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
             assert.equal(exported.records.some(record => record.month === '0000-01' || record.month === '10000-01'), false);
             assert.equal(exported.records.filter(record => record.sample === true).length, 3);
-            assert.equal(exported.records.find(record => record.decision === entered.decision).sample, undefined);
+            assert.deepEqual(exported.records.filter(record => record.decision === entered.decision).map(record => record.sample), [true, undefined]);
             await page.reload();
             await importRecords(exported.records);
-            await rows.getByText(/QA fixture/).waitFor();
+            await rows.getByText('Illustrative Site A · Cooling controls', { exact: true }).waitFor();
             assert.equal(await rows.getByText(/\(illustrative\)/).count(), 3);
             await page.locator('#portfolio-month').fill('2026-09');
             await rows.getByText(/No decisions/).waitFor();
             await page.locator('#portfolio-month').fill('2026-10');
-            await rows.getByText(/QA fixture/).waitFor();
+            await rows.getByText('Illustrative Site A · Cooling controls', { exact: true }).waitFor();
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             const pdf = await page.pdf({ format: 'A4' });
             assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
