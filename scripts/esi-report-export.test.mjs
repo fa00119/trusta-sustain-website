@@ -17,6 +17,7 @@ try {
     const gross = await page.locator('#cf-gross').innerText();
     const net = await page.locator('#cf-net').innerText();
     const avoided = await page.locator('#cf-avoided').innerText();
+    for (const result of [gross, net, avoided]) assert.match(result, /^\$/);
     const amount = text => Number(text.replace(/[^0-9.-]/g, ''));
     assert.ok(amount(gross) >= 0 && amount(net) >= 0 && amount(avoided) >= 0, 'Outputs are non-negative');
     assert.ok(Math.abs(amount(gross) - amount(net) - amount(avoided)) <= 1, 'Rounded exposure conservation');
@@ -51,10 +52,17 @@ try {
   assert.deepEqual(s, { gross: '$5,000', net: '$0', avoided: '$5,000' }, 'Reduction capped at baseline');
   s = await scenario({ emissions: 100, price: 50, coverage: 100, free: 1000, reduction: 20 });
   assert.deepEqual(s, { gross: '$0', net: '$0', avoided: '$0' }, 'Excess allowance does not create a credit');
-  s = await scenario({ emissions: 100, price: -50, coverage: 100, free: 0, reduction: 20 });
-  assert.deepEqual(s, { gross: '$0', net: '$0', avoided: '$0' }, 'Negative entered price is safely clamped');
-  s = await scenario({ emissions: 100, price: 50, coverage: 500, free: 0, reduction: 20 });
-  assert.deepEqual(s, { gross: '$5,000', net: '$4,000', avoided: '$1,000' }, 'Coverage capped at 100%');
+  for (const [field, invalid, valid] of [['price', '-50', '50'], ['coverage', '500', '100']]) {
+    const input = page.locator('#cf-' + field);
+    await input.fill(invalid);
+    assert.equal(await input.getAttribute('aria-invalid'), 'true');
+    for (const output of ['gross', 'net', 'avoided']) {
+      assert.equal(await page.locator('#cf-' + output).innerText(), '—');
+    }
+    assert.equal(await page.locator('#cf-download').isDisabled(), true);
+    await input.fill(valid);
+    assert.equal(await page.locator('#cf-download').isEnabled(), true);
+  }
   await scenario({ emissions: 100000000, price: 10000, coverage: 100, free: 0, reduction: 100000000 });
   assert.equal(await page.locator('#cf-gross').innerText(), '$1,000,000,000,000');
   assert.equal(await page.locator('#cf-net').innerText(), '$0');

@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 const browser = await chromium.launch({headless:true});
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}});
@@ -30,6 +31,35 @@ try {
  assert.equal(c?.status(),200);
  assert.ok(await page.locator('a[href="/esi-services.html"]').count()>0);
  assert.ok(await page.locator('a[href="/esi-financial-lab.html"]').count()>0);
+ // Intercept only the lab URL to exercise this PR's source in a separate browser page.
+ const candidate=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true});
+ candidate.on('pageerror',e=>errs.push(e.message));
+ const labUrl=base+'/esi-financial-lab.html';
+ await candidate.route(labUrl,route=>route.fulfill({path:'esi-financial-lab.html',contentType:'text/html; charset=utf-8'}));
+ await candidate.goto(labUrl,{waitUntil:'domcontentloaded'});
+ assert.equal(await candidate.locator('#cf-avoided').innerText(),'$93,600');
+ const coverage=candidate.locator('#cf-coverage');
+ const download=candidate.locator('#cf-download');
+ for (const invalid of ['', '-1', '101']) {
+  await coverage.fill(invalid);
+  assert.equal(await coverage.getAttribute('aria-invalid'),'true');
+  assert.match(await candidate.locator('#cf-summary').innerText(),/Scenario incomplete/);
+  for (const id of ['gross','net','avoided','covered','tonnes','cost']) {
+   assert.equal(await candidate.locator('#cf-'+id).innerText(),'—');
+  }
+  assert.equal(await download.isDisabled(),true);
+ }
+ await coverage.fill('0');
+ assert.equal(await coverage.getAttribute('aria-invalid'),null);
+ assert.equal(await candidate.locator('#cf-avoided').innerText(),'$0');
+ assert.equal(await download.isEnabled(),true);
+ await coverage.fill('80');
+ assert.equal(await candidate.locator('#cf-avoided').innerText(),'$93,600');
+ const exported=await Promise.all([candidate.waitForEvent('download'),download.click()]);
+ const brief=await readFile(await exported[0].path(),'utf8');
+ assert.match(brief,/Assumed coverage \(%\): 80/);
+ assert.ok(brief.includes('Illustrative avoided exposure (USD/year): $93,600'));
+ await candidate.close();
  assert.deepEqual(errs,[]);
  console.log('ESI production catalog, carbon economics, offset/incentives, mobile UI: PASS');
 }finally {await browser.close()}
