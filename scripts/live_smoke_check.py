@@ -13,6 +13,8 @@ PAGES = {
     "Homepage": HOMEPAGE,
     "Products": "https://trusta-sustain.com/products.html",
     "Contact": "https://trusta-sustain.com/contact.html",
+    "HydroMemory": "https://trusta-sustain.com/hydromemory.html",
+    "Platform": "https://trusta-sustain.com/trusta-platform.html",
 }
 DEMOS = {
     "ORBIT demo": "https://orbit.trusta-sustain.com/demo/orbit",
@@ -26,16 +28,20 @@ REQUIRED = {
         'id="product-ui-previews"',
         'assets/product-previews.js',
         'assets/industrial-photography.css',
+        '/hydromemory.html',
+        'HydroMemory',
     ),
-    "Products": ('/#product-ui-previews',),
-    "Contact": ('growth@trusta-sustain.com', 'id="choose-engagement"', 'id="contact-email-options"'),
+    "Products": ('/#product-ui-previews', '/hydromemory.html', 'HydroMemory'),
+    "HydroMemory": ("U.S. Patent Pending", "Computational prevalidation completed", "independent experimental validation", "proposed future integrations", "growth@trusta-sustain.com"),
+    "Platform": ("/hydromemory.html", "HydroMemory"),
+    "Contact": ('growth@trusta-sustain.com', 'id="choose-engagement"', 'id="contact-email-options"', '/hydromemory.html'),
 }
 
 
 def fetch(url):
     request = urllib.request.Request(
         url,
-        headers={"User-Agent": "TrustaSiteQA/1.1 (+public release verification)", "Accept": "text/html"},
+        headers={"User-Agent": "TrustaSiteQA/1.1 (+public release verification)", "Accept": "text/html", "Cache-Control": "no-cache"},
     )
     with urllib.request.urlopen(request, timeout=18) as response:
         raw = response.read(1500000)
