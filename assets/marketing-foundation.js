@@ -1,32 +1,7 @@
 (() => {
   const origin = 'https://trusta-sustain.com';
 
-  // GA4 is initialized once by assets/site.js. This shared layer only emits events.
-  const track = (name, params={}) => {
-    try { if (typeof window.gtag === 'function') window.gtag('event', name, params); } catch (_) {}
-  };
-
-  document.addEventListener('click', event => {
-    const link = event.target.closest?.('a[href]');
-    if (!link) return;
-    const href = link.getAttribute('href') || '';
-    const text = (link.textContent || '').trim().slice(0,120);
-    if (href.includes('buy.stripe.com') || href.includes('book.stripe.com')) {
-      track('begin_checkout', { link_url: href, link_text: text, page_path: location.pathname });
-    } else if (href.startsWith('/self-service') || href.startsWith('/instant-assessment') || href.startsWith('/roi-calculator') || href.startsWith('/infrastructure-assessment') || href.startsWith('/value-opportunity-prioritizer') || href.startsWith('/orbit-readiness')) {
-      track('self_service_start', { destination: href, link_text: text, page_path: location.pathname });
-      if (href.startsWith('/orbit-readiness')) track('orbit_readiness_start', { source_path: location.pathname });
-    } else if (href.startsWith('/orbit-site-screen')) {
-      track('orbit_site_screen_interest', { destination: href, link_text: text, page_path: location.pathname });
-    } else if (href.includes('orbit.trusta-sustain.com')) {
-      track('orbit_live_demo_open', { link_url: href, link_text: text, page_path: location.pathname });
-    } else if (href.startsWith('mailto:growth@')) {
-      track('enterprise_contact_intent', { link_text: text, page_path: location.pathname });
-    } else if (href.includes('app.trusta-sustain.com')) {
-      track('app_open', { link_url: href, link_text: text, page_path: location.pathname });
-    }
-  }, { capture: true });
-
+  // Shared CTA analytics lives in site.js only.
   // Entity disambiguation for search engines and AI systems. Keep the legal entity name explicit.
   if (!document.querySelector('script[data-trusta-org-schema]')) {
     const schema = document.createElement('script');
