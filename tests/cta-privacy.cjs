@@ -21,4 +21,15 @@ for(const [link,expected] of [
  assert.equal(events.map(e=>e.name).join(' '),expected);
  assert.doesNotMatch(JSON.stringify(events),/PRIVATE|@|https:/);
 }
-console.log('10 cases passed');
+const html=fs.readFileSync('contact.html','utf8');
+for(const [intent,name] of [['demo','demo_request_click'],['investor','investor_interest_click']]){
+ const matches=[...html.matchAll(/data-intent="([^"]+)" href="([^"]+)"/g)].filter(m=>m[1]===intent);
+ assert.equal(matches.length,1);
+ const href=matches[0][2].replaceAll('&amp;','&');
+ assert.equal(new URL(href).protocol,'mailto:');
+ events=[];
+ click({target:{closest:()=>({dataset:{intent},getAttribute:()=>href})}});
+ assert.deepEqual(events.map(e=>e.name),['enterprise_contact_intent',name]);
+ assert.doesNotMatch(JSON.stringify(events),/@|subject|body|mailto/);
+}
+console.log('12 cases passed');
