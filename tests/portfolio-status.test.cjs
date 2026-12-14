@@ -4,3 +4,8 @@ const valid=require('node:vm').runInNewContext(src.slice(src.indexOf('const labe
 const base={month:'2026-10',site:'A',decision:'Cooling',forecast:950,next:'',measured:null};
 for(const [status,measured,expected] of [['pending',null,true],['approved',null,true],['measured',0,true],['measured',null,false],[['pending'],null,false],[['measured'],null,false],[['approved'],null,false],[{},null,false]])
   assert.equal(valid({...base,status,measured}),expected,JSON.stringify(status));
+
+for(const [amount,expected] of [[0.004,false],[0.005,false],[0.01,true],[1.15,true],[999999999.99,true],[1000000000,true],[1000000000.01,false]]) {
+  assert.equal(valid({...base,status:'approved',forecast:amount}),expected);
+  assert.equal(valid({...base,status:'measured',measured:-amount}),expected);
+}
