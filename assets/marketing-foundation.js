@@ -61,7 +61,7 @@
     if (form && !form.dataset.analyticsBound) {
       form.dataset.analyticsBound = 'true';
       form.addEventListener('submit', () => {
-        track('orbit_readiness_complete', { source_path: path });
+        if(typeof window.gtag==='function') window.gtag('event','orbit_readiness_submit_intent');
         setTimeout(() => {
           const report = document.querySelector('#report');
           if (!report) return;
