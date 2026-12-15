@@ -46,6 +46,9 @@ try {
   assert.ok(body.split('\n').length > 20, 'Readable multiline report');
 
   // Input boundary and adversarial scenarios: no negative exposure or phantom value.
+  // 10 t at 1% coverage and $5/t is exactly $0.50, rounded to $1.
+  const tie = await scenario({ emissions: 100, price: 5, coverage: 1, free: 0, reduction: 10 });
+  assert.equal(tie.avoided, '$1');
   let s = await scenario({ emissions: 0, price: 100, coverage: 100, free: 0, reduction: 1000 });
   assert.deepEqual(s, { gross: '$0', net: '$0', avoided: '$0' }, 'Zero baseline has zero exposure and value');
   s = await scenario({ emissions: 100, price: 50, coverage: 100, free: 0, reduction: 100000000 });
