@@ -51,6 +51,28 @@ function readScenario() {
  }
  return complete ? values : null;
 }
+// Scale the browser's finite decimal values to a common integer unit.
+// Round once per displayed amount, including exact half-dollar ties.
+function exposureDollars(values) {
+ const parts = ['emissions', 'coverage', 'free', 'reduction', 'price'].map(id => {
+  const [mantissa, exponent = '0'] = String(values[id]).split('e');
+  const [whole, fraction = ''] = mantissa.split('.');
+  return { digits: BigInt(whole + fraction), places: fraction.length - Number(exponent) };
+ });
+ const places = Math.max(0, ...parts.map(p => p.places));
+ const scale = 10n ** BigInt(places);
+ const [e, coverage, free, reduction, price] = parts.map(p =>
+  p.digits * 10n ** BigInt(places - p.places));
+ const payable = tonnes => {
+  const amount = tonnes * coverage - free * scale * 100n;
+  return amount > 0n ? amount : 0n;
+ };
+ const before = payable(e);
+ const after = payable(e - reduction);
+ const divisor = 100n * scale ** 3n;
+ const dollars = units => (units * price + divisor / 2n) / divisor;
+ return { gross: dollars(before), net: dollars(after), avoided: dollars(before - after) };
+}
 function calculate() {
  const values = readScenario();
  download.disabled = !values;
@@ -66,12 +88,12 @@ function calculate() {
  const reduction = Math.min(values.reduction, e);
  const beforePct = Math.max(0, e * values.coverage - values.free * 100);
  const afterPct = Math.max(0, (e - reduction) * values.coverage - values.free * 100);
- // Keep whole-number inputs in hundredths of a tonne until after subtraction and pricing.
+ // Tonne quantities below are for display only.
  const before = beforePct / 100;
  const after = afterPct / 100;
- const value = (beforePct - afterPct) * values.price / 100;
- document.getElementById('cf-gross').textContent = money(beforePct * values.price / 100);
- document.getElementById('cf-net').textContent = money(afterPct * values.price / 100);
+ const { gross, net, avoided: value } = exposureDollars(values);
+ document.getElementById('cf-gross').textContent = money(gross);
+ document.getElementById('cf-net').textContent = money(net);
  document.getElementById('cf-avoided').textContent = money(value);
  document.getElementById('cf-covered').textContent = num(e * coverage) + ' tCO₂e/year (assumed)';
  document.getElementById('cf-tonnes').textContent = num(before) + ' / ' + num(after) + ' tCO₂e/year';
