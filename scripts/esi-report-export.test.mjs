@@ -49,6 +49,9 @@ try {
   // 10 t at 1% coverage and $5/t is exactly $0.50, rounded to $1.
   const tie = await scenario({ emissions: 100, price: 5, coverage: 1, free: 0, reduction: 10 });
   assert.equal(tie.avoided, '$1');
+  // (100.1 - 0.9) * 12.5% less 1.1 t allowance at $5/t gives $56.50.
+  const decimal = await scenario({ emissions: 100.1, price: 5, coverage: 12.5, free: 1.1, reduction: 0.9 });
+  assert.deepEqual(decimal, { gross: '$57', net: '$57', avoided: '$1' });
   let s = await scenario({ emissions: 0, price: 100, coverage: 100, free: 0, reduction: 1000 });
   assert.deepEqual(s, { gross: '$0', net: '$0', avoided: '$0' }, 'Zero baseline has zero exposure and value');
   s = await scenario({ emissions: 100, price: 50, coverage: 100, free: 0, reduction: 100000000 });
