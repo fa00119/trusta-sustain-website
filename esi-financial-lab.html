@@ -64,11 +64,14 @@ function calculate() {
  const e = values.emissions;
  const coverage = values.coverage / 100;
  const reduction = Math.min(values.reduction, e);
- const before = Math.max(0, e * coverage - values.free);
- const after = Math.max(0, (e - reduction) * coverage - values.free);
- const value = (before - after) * values.price;
- document.getElementById('cf-gross').textContent = money(before * values.price);
- document.getElementById('cf-net').textContent = money(after * values.price);
+ const beforePct = Math.max(0, e * values.coverage - values.free * 100);
+ const afterPct = Math.max(0, (e - reduction) * values.coverage - values.free * 100);
+ // Keep whole-number inputs in hundredths of a tonne until after subtraction and pricing.
+ const before = beforePct / 100;
+ const after = afterPct / 100;
+ const value = (beforePct - afterPct) * values.price / 100;
+ document.getElementById('cf-gross').textContent = money(beforePct * values.price / 100);
+ document.getElementById('cf-net').textContent = money(afterPct * values.price / 100);
  document.getElementById('cf-avoided').textContent = money(value);
  document.getElementById('cf-covered').textContent = num(e * coverage) + ' tCO₂e/year (assumed)';
  document.getElementById('cf-tonnes').textContent = num(before) + ' / ' + num(after) + ' tCO₂e/year';
