@@ -9,3 +9,11 @@ for(const [amount,expected] of [[0.004,false],[0.005,false],[0.01,true],[1.15,tr
   assert.equal(valid({...base,status:'approved',forecast:amount}),expected);
   assert.equal(valid({...base,status:'measured',measured:-amount}),expected);
 }
+
+const sum=require('node:vm').runInNewContext(src.match(/const sum = [^;]+;/)[0]+'sum',{}, {timeout:1000});
+const rows=Array.from({length:5000},(_,i)=>({...base,site:'Site '+i,status:'measured',forecast:999999999.99,measured:-999999999.99}));
+assert(rows.every(valid));
+assert(Buffer.byteLength(JSON.stringify({version:1,records:rows}))<2000000);
+assert.equal(sum(rows,'forecast'),4999999999950);
+assert.equal(sum(rows,'measured'),-4999999999950);
+assert.equal(sum([{measured:0.1},{measured:0.2},{measured:-0.3}],'measured'),0);
