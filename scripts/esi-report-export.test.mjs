@@ -17,6 +17,7 @@ try {
     const gross = await page.locator('#cf-gross').innerText();
     const net = await page.locator('#cf-net').innerText();
     const avoided = await page.locator('#cf-avoided').innerText();
+    for (const result of [gross, net, avoided]) assert.match(result, /^\$/);
     const amount = text => Number(text.replace(/[^0-9.-]/g, ''));
     assert.ok(amount(gross) >= 0 && amount(net) >= 0 && amount(avoided) >= 0, 'Outputs are non-negative');
     assert.ok(Math.abs(amount(gross) - amount(net) - amount(avoided)) <= 1, 'Rounded exposure conservation');
@@ -45,16 +46,29 @@ try {
   assert.ok(body.split('\n').length > 20, 'Readable multiline report');
 
   // Input boundary and adversarial scenarios: no negative exposure or phantom value.
+  // 10 t at 1% coverage and $5/t is exactly $0.50, rounded to $1.
+  const tie = await scenario({ emissions: 100, price: 5, coverage: 1, free: 0, reduction: 10 });
+  assert.equal(tie.avoided, '$1');
+  // (100.1 - 0.9) * 12.5% less 1.1 t allowance at $5/t gives $56.50.
+  const decimal = await scenario({ emissions: 100.1, price: 5, coverage: 12.5, free: 1.1, reduction: 0.9 });
+  assert.deepEqual(decimal, { gross: '$57', net: '$57', avoided: '$1' });
   let s = await scenario({ emissions: 0, price: 100, coverage: 100, free: 0, reduction: 1000 });
   assert.deepEqual(s, { gross: '$0', net: '$0', avoided: '$0' }, 'Zero baseline has zero exposure and value');
   s = await scenario({ emissions: 100, price: 50, coverage: 100, free: 0, reduction: 100000000 });
   assert.deepEqual(s, { gross: '$5,000', net: '$0', avoided: '$5,000' }, 'Reduction capped at baseline');
   s = await scenario({ emissions: 100, price: 50, coverage: 100, free: 1000, reduction: 20 });
   assert.deepEqual(s, { gross: '$0', net: '$0', avoided: '$0' }, 'Excess allowance does not create a credit');
-  s = await scenario({ emissions: 100, price: -50, coverage: 100, free: 0, reduction: 20 });
-  assert.deepEqual(s, { gross: '$0', net: '$0', avoided: '$0' }, 'Negative entered price is safely clamped');
-  s = await scenario({ emissions: 100, price: 50, coverage: 500, free: 0, reduction: 20 });
-  assert.deepEqual(s, { gross: '$5,000', net: '$4,000', avoided: '$1,000' }, 'Coverage capped at 100%');
+  for (const [field, invalid, valid] of [['price', '-50', '50'], ['coverage', '500', '100']]) {
+    const input = page.locator('#cf-' + field);
+    await input.fill(invalid);
+    assert.equal(await input.getAttribute('aria-invalid'), 'true');
+    for (const output of ['gross', 'net', 'avoided']) {
+      assert.equal(await page.locator('#cf-' + output).innerText(), '—');
+    }
+    assert.equal(await page.locator('#cf-download').isDisabled(), true);
+    await input.fill(valid);
+    assert.equal(await page.locator('#cf-download').isEnabled(), true);
+  }
   await scenario({ emissions: 100000000, price: 10000, coverage: 100, free: 0, reduction: 100000000 });
   assert.equal(await page.locator('#cf-gross').innerText(), '$1,000,000,000,000');
   assert.equal(await page.locator('#cf-net').innerText(), '$0');
