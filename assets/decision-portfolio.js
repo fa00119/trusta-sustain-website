@@ -33,7 +33,7 @@
     const visible = all.filter(record => !selected || record.site === selected);
     const totals = (group, prefix) => {
       const outcomes = group.filter(record => record.status === 'measured');
-      const sum = (group, key) => group.reduce((total, record) => total + record[key], 0);
+      const sum = (group, key) => group.reduce((total, record) => total + Math.round(record[key] * 100), 0) / 100;
       return [
         ['Forecast · approved and recorded', dollars.format(sum(group.filter(record => record.status !== 'pending'), 'forecast'))],
         ['Measured · recorded outcomes', outcomes.length ? dollars.format(sum(outcomes, 'measured')) : '—'],
