@@ -197,7 +197,7 @@ if(!document.querySelector('script[data-trusta-service-quality]')){
 
 if(!document.querySelector('script[data-trusta-marketing-foundation]')){
   const marketingFoundation=document.createElement('script');
-  marketingFoundation.src='/assets/marketing-foundation.js?v=20261028a';
+  marketingFoundation.src='/assets/marketing-foundation.js?v=20261216-cta';
   marketingFoundation.defer=true;
   marketingFoundation.dataset.trustaMarketingFoundation='true';
   document.head.appendChild(marketingFoundation);
