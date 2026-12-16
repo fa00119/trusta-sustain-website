@@ -149,51 +149,43 @@ if(window.location.pathname.endsWith('/self-service.html')||window.location.path
   }
 }
 
+// Shared CTA analytics
 document.addEventListener('click',event=>{
-  const anchor=event.target instanceof Element?event.target.closest('a[href]'):null;
-  if(!anchor)return;
-  const href=anchor.getAttribute('href')||'';
-  const text=(anchor.textContent||'').trim().slice(0,80);
-  if(href.includes('buy.stripe.com')){
-    trackTrustaEvent('begin_checkout',{link_text:text,offer_path:window.location.pathname});
+  const a=event.target.closest?.('a[href]');
+  if(!a)return;
+  let url;
+  try { url=new URL(a.getAttribute('href'),document.baseURI); } catch { return; }
+  const emit=(name,params={})=>trackTrustaEvent(name,params);
+  const subject=url.searchParams.get('subject')||'';
+  if(url.protocol==='mailto:' || (url.origin===location.origin && url.pathname==='/contact.html')){
+    const mail=url.protocol==='mailto:';
+    emit(mail?'enterprise_contact_intent':'pilot_inquiry_navigation');
+    const intent=a.dataset.intent||subject;
+    emit(/\binvestor\b/i.test(intent)?'investor_interest_click':/\bdemo\b/i.test(intent)?'demo_request_click':'contact_click');
+    const product=['orbit','poweros','conform','engineering'].find(p=>subject.toLowerCase().includes(p));
+    if(mail && product)emit('product_inquiry_intent',{product});
     return;
   }
-  if(href.includes('/self-service.html')||href.includes('/instant-assessment.html')||href.includes('/roi-calculator.html')){
-    trackTrustaEvent('self_service_start',{tool_url:href,source_path:window.location.pathname});
+  if(url.origin===location.origin){
+    const tool=url.pathname.match(/^\/(self-service|instant-assessment|roi-calculator|infrastructure-assessment|value-opportunity-prioritizer|orbit-readiness)(?:\.html)?$/);
+    if(tool)emit('self_service_start',{tool:tool[1]});
+    if(tool?.[1]==='orbit-readiness')emit('orbit_readiness_start');
+    if(url.pathname==='/orbit-site-screen.html')emit('orbit_site_screen_interest');
     return;
   }
-  // Product demo attribution uses URL category, not visitor-provided data.
-  if(href.includes('orbit.trusta-sustain.com/demo/orbit')){
-    trackTrustaEvent('product_demo_open',{product:'orbit',source_path:window.location.pathname});
-    return;
+  if(url.protocol!=='https:')return;
+  const host=url.host;
+  if(['buy.stripe.com','book.stripe.com'].includes(host))emit('begin_checkout');
+  if(host==='app.trusta-sustain.com')emit('app_open');
+  if(host==='orbit.trusta-sustain.com' && /^\/demo\/orbit(?:\/|$)/.test(url.pathname)){
+    emit('orbit_live_demo_open');
+    emit('product_demo_open',{product:'orbit'});
   }
-  if(href.includes('trusta-poweros-public-app-production.up.railway.app')){
-    trackTrustaEvent('product_demo_open',{product:'poweros',source_path:window.location.pathname});
-    return;
-  }
-  if(href.includes('trusta-conform-public-app-production.up.railway.app')){
-    trackTrustaEvent('product_demo_open',{product:'conform',source_path:window.location.pathname});
-    return;
-  }
-  if(href.startsWith('/contact.html') || href==='/contact.html'){
-    trackTrustaEvent('pilot_inquiry_navigation',{source_path:window.location.pathname});
-  }
-  if(href.includes('app.trusta-sustain.com')){
-    trackTrustaEvent('app_open',{destination:href,source_path:window.location.pathname});
-    return;
-  }
-  if(href.startsWith('mailto:')){
-    trackTrustaEvent('enterprise_contact_intent',{source_path:window.location.pathname});
-    // Categorize product-specific inquiry clicks without collecting email contents or PII.
-    const subject=(href.split('?')[1]||'').split('&').find(part=>part.toLowerCase().startsWith('subject='))||'';
-    let category='other';
-    if(/orbit/i.test(subject)) category='orbit';
-    else if(/poweros/i.test(subject)) category='poweros';
-    else if(/conform/i.test(subject)) category='conform';
-    else if(/environmental|engineering/i.test(subject)) category='engineering';
-    if(category!=='other')trackTrustaEvent('product_inquiry_intent',{product:category,source_path:window.location.pathname});
+  for(const product of ['poweros','conform']){
+    if(host===product+'.trusta-sustain.com'||host==='trusta-'+product+'-public-app-production.up.railway.app')emit('product_demo_open',{product});
   }
 });
+// End shared CTA analytics
 
 if(!document.querySelector('script[data-trusta-service-quality]')){
   const serviceQuality=document.createElement('script');
@@ -205,7 +197,7 @@ if(!document.querySelector('script[data-trusta-service-quality]')){
 
 if(!document.querySelector('script[data-trusta-marketing-foundation]')){
   const marketingFoundation=document.createElement('script');
-  marketingFoundation.src='/assets/marketing-foundation.js?v=20261028a';
+  marketingFoundation.src='/assets/marketing-foundation.js?v=20261216-cta';
   marketingFoundation.defer=true;
   marketingFoundation.dataset.trustaMarketingFoundation='true';
   document.head.appendChild(marketingFoundation);
