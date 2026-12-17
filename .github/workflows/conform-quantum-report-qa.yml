@@ -1,0 +1,84 @@
+name: CONFORM Quantum report QA
+on:
+  push:
+    branches:
+      - qa/conform-quantum-report-integrity
+  pull_request:
+    paths:
+      - conform-quantum.html
+      - assets/quantum-readiness.js
+      - .github/workflows/conform-quantum-report-qa.yml
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install 'playwright==1.56.0'
+          python -m playwright install --with-deps chromium
+          command -v pdftotext || sudo apt-get install -y poppler-utils
+      - run: |
+          python -m http.server 8763 --bind 127.0.0.1 >/tmp/quantum-site.log 2>&1 &
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8763/conform-quantum.html >/dev/null
+          python - <<'PY'
+          from pathlib import Path
+          from subprocess import check_output
+          from tempfile import TemporaryDirectory
+
+          from playwright.sync_api import sync_playwright
+
+          with sync_playwright() as playwright, TemporaryDirectory() as temp:
+              browser = playwright.chromium.launch()
+              for width in (390, 1280):
+                  with browser.new_context(
+                      viewport={"width": width, "height": 900},
+                      is_mobile=(width == 390),
+                      accept_downloads=True,
+                  ) as context:
+                      page = context.new_page()
+                      errors = []
+                      egress = []
+                      page.on("pageerror", lambda error: errors.append(str(error)))
+                      page.on("request", lambda request: egress.append(request.url))
+                      page.goto("http://127.0.0.1:8763/conform-quantum.html")
+                      fields = page.locator("#q-fields select")
+                      assert fields.count() == 6
+                      choices = ["missing", "partial", "reported", "unknown", "missing", "partial"]
+                      for index, status in enumerate(choices):
+                          fields.nth(index).select_option(status)
+                      review = page.get_by_role("button", name="Review evidence gaps")
+                      review.click()
+                      result = page.locator("#q-result")
+                      assert "1 of 6" in result.inner_text()
+                      download_button = page.get_by_role("button", name="Download readiness report (.txt)")
+                      with page.expect_download() as download:
+                          download_button.click()
+                      report = Path(download.value.path()).read_text(encoding="utf-8")
+                      rows = [row.inner_text() for row in result.locator("li").all()]
+                      assert len(rows) == 6
+                      assert "Vendor readiness | Documentation reportedly available" in rows[2]
+                      pdf = Path(temp) / f"report-{width}.pdf"
+                      page.pdf(path=pdf, format="Letter")
+                      printed = check_output(["pdftotext", str(pdf), "-"], text=True)
+                      flat_print = " ".join(printed.split())
+                      assert all(row in report and row in flat_print for row in rows), flat_print
+                      for text in ("CONFORM Quantum", "UNCERTAIN", "not certification", "FIPS 203", "1 of 6"):
+                          assert text in report and text in flat_print
+                      fields.nth(2).select_option("unknown")
+                      assert download_button.count() == 0
+                      assert page.get_by_role("button", name="Print / save as PDF").count() == 0
+                      assert "Answers changed" in result.inner_text()
+                      review.click()
+                      assert "0 of 6" in result.inner_text()
+                      assert "Vendor readiness | Unknown / not assessed" in result.inner_text()
+                      assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
+                      assert not errors, errors
+                      assert all(url.startswith("http://127.0.0.1:8763/") for url in egress), egress
+                      print(f"{width}px: text/PDF parity for all six answers, stale exports cleared, no external requests")
+          PY
