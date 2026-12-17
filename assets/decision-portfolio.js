@@ -141,7 +141,7 @@
     render();
   });
   month.addEventListener('change', () => { form.reset(); render(); });
-  site.addEventListener('change', render);
+  site.addEventListener('change', () => { if (editing) form.reset(); render(); });
 
   get('portfolio-demo').addEventListener('click', () => {
     const existing = new Set(records.map(recordKey));
