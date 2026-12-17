@@ -41,6 +41,15 @@ jobs:
             const summary = page.locator('#scan-summary');
             await page.locator('#load-example').click();
             assert.match(await summary.innerText(), /Illustrative/);
+            const activity = page.locator('[name="earlier-output"]');
+            const metrics = page.locator('#scan-metrics');
+            for (const [value, expected] of [['0.001','1.000e-3'], ['1e-305','Out of range']]) {
+              await activity.fill(value);
+              await page.getByRole('button', {name:'Analyze bills'}).click();
+              assert.ok((await metrics.innerText()).includes(expected));
+              assert.doesNotMatch(await metrics.innerText(), /∞|NaN/);
+            }
+            await page.locator('#load-example').click();
             await page.locator('[name="recent-usage"]').fill('95000');
             assert.equal(await report.isVisible(), false);
             await page.getByRole('button', {name:'Analyze bills'}).click();
