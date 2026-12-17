@@ -63,15 +63,24 @@
   }));
   const signed = (value, formatter) => (value > 0 ? '+' : '') + formatter.format(value);
 
+  function formatMetric(value, formatter, delta = false) {
+    if (!Number.isFinite(value)) return 'Out of range';
+    const limit = 0.5 * 10 ** -formatter.resolvedOptions().maximumFractionDigits;
+    if (value !== 0 && ((!delta && Math.abs(value) < limit) || Math.abs(value) >= 1e15)) {
+      return (formatter === number ? '' : 'USD ') + value.toExponential(3);
+    }
+    return formatter.format(value);
+  }
+
   function addMetric(label, earlier, recent, formatter = number) {
     const row = metrics.insertRow();
     const heading = document.createElement('th');
     heading.scope = 'row';
     heading.textContent = label;
     row.append(heading);
-    row.insertCell().textContent = formatter.format(earlier);
-    row.insertCell().textContent = formatter.format(recent);
-    row.insertCell().textContent = signed(recent - earlier, formatter);
+    row.insertCell().textContent = formatMetric(earlier, formatter);
+    row.insertCell().textContent = formatMetric(recent, formatter);
+    row.insertCell().textContent = (recent > earlier && Number.isFinite(recent) ? '+' : '') + formatMetric(recent - earlier, formatter, true);
   }
 
   function addFinding(text) {
