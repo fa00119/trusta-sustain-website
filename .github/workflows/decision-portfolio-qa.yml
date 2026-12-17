@@ -2,6 +2,7 @@ name: Decision portfolio browser QA
 on:
   pull_request:
     paths:
+      - tests/portfolio-status.test.cjs
       - decision-portfolio.html
       - assets/decision-portfolio.js
       - assets/portfolio-evidence.css
@@ -16,6 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - run: node tests/portfolio-status.test.cjs
       - run: npm install --no-save playwright@1.61.0
       - run: npx playwright install --with-deps chromium
       - name: Verify mixed provenance, filters, JSON and print
@@ -40,6 +42,12 @@ jobs:
             const entered = { month: '2026-10', site: 'Illustrative Site A', decision: 'QA fixture',
               status: 'measured', forecast: 500, measured: 350, next: '' };
             await page.locator('#portfolio-demo').click();
+            await rows.locator('button').first().click();
+            assert.equal(await page.locator('#portfolio-remove').isVisible(), true);
+            await page.locator('#portfolio-site').selectOption('Illustrative Site B');
+            assert.equal(await page.locator('#portfolio-remove').isHidden(), true);
+            assert.equal(await page.locator('#portfolio-form [name=site]').inputValue(), '');
+            await page.locator('#portfolio-site').selectOption('');
             await importRecords([entered]);
             await rows.getByText(/QA fixture/).waitFor();
             assert.deepEqual(await metrics.locator('strong').allTextContents(),
@@ -52,6 +60,16 @@ jobs:
             assert.equal(await rows.getByText(/Invalid negative forecast/).count(), 0);
             await importRecords([{ ...entered, month: '0000-01', decision: 'Invalid year zero' }]);
             await page.getByText(/Could not open this file/).waitFor();
+            const before = await metrics.locator('strong').allTextContents();
+            for (const invalid of [{ status: ['pending'], measured: null }, { forecast: 0.004 }, { measured: -0.005 }]) {
+              // Wait for this file's asynchronous validation, never a previous error.
+              await page.locator('#portfolio-feedback').evaluate(el => { el.textContent = ''; });
+              await importRecords([{ ...entered, decision: 'Rejected batch sibling' },
+                { ...entered, decision: 'Rejected batch invalid', ...invalid }]);
+              await page.getByText(/Could not open this file/).waitFor({ timeout: 5000 });
+              assert.equal(await rows.getByText(/Rejected batch/).count(), 0);
+              assert.deepEqual(await metrics.locator('strong').allTextContents(), before);
+            }
             const month = page.locator('#portfolio-month');
             await month.fill('10000-01');
             const form = page.locator('#portfolio-form');
@@ -66,6 +84,7 @@ jobs:
             ]);
             const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
             assert.equal(exported.records.some(record => record.month === '0000-01' || record.month === '10000-01'), false);
+            assert.equal(exported.records.some(record => record.decision.startsWith('Rejected batch')), false);
             assert.equal(exported.records.filter(record => record.sample === true).length, 3);
             assert.equal(exported.records.find(record => record.decision === entered.decision).sample, undefined);
             await page.reload();

@@ -26,3 +26,5 @@
   .sample-sheet + .sample-sheet { break-before: page; }
   body, main, main * { background: white !important; color: black !important; }
 }
+
+#portfolio-remove[hidden], #portfolio-basis-label[hidden] { display: none; }
