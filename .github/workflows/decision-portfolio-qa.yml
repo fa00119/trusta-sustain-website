@@ -42,6 +42,12 @@ jobs:
             const entered = { month: '2026-10', site: 'Illustrative Site A', decision: 'QA fixture',
               status: 'measured', forecast: 500, measured: 350, next: '' };
             await page.locator('#portfolio-demo').click();
+            await rows.locator('button').first().click();
+            assert.equal(await page.locator('#portfolio-remove').isVisible(), true);
+            await page.locator('#portfolio-site').selectOption('Illustrative Site B');
+            assert.equal(await page.locator('#portfolio-remove').isHidden(), true);
+            assert.equal(await page.locator('#portfolio-form [name=site]').inputValue(), '');
+            await page.locator('#portfolio-site').selectOption('');
             await importRecords([entered]);
             await rows.getByText(/QA fixture/).waitFor();
             assert.deepEqual(await metrics.locator('strong').allTextContents(),
