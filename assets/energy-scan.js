@@ -63,15 +63,24 @@
   }));
   const signed = (value, formatter) => (value > 0 ? '+' : '') + formatter.format(value);
 
+  function formatMetric(value, formatter, delta = false) {
+    if (!Number.isFinite(value)) return 'Out of range';
+    const limit = 0.5 * 10 ** -formatter.resolvedOptions().maximumFractionDigits;
+    if (value !== 0 && ((!delta && Math.abs(value) < limit) || Math.abs(value) >= 1e15)) {
+      return (formatter === number ? '' : 'USD ') + value.toExponential(3);
+    }
+    return formatter.format(value);
+  }
+
   function addMetric(label, earlier, recent, formatter = number) {
     const row = metrics.insertRow();
     const heading = document.createElement('th');
     heading.scope = 'row';
     heading.textContent = label;
     row.append(heading);
-    row.insertCell().textContent = formatter.format(earlier);
-    row.insertCell().textContent = formatter.format(recent);
-    row.insertCell().textContent = signed(recent - earlier, formatter);
+    row.insertCell().textContent = formatMetric(earlier, formatter);
+    row.insertCell().textContent = formatMetric(recent, formatter);
+    row.insertCell().textContent = (recent > earlier && Number.isFinite(recent) ? '+' : '') + formatMetric(recent - earlier, formatter, true);
   }
 
   function addFinding(text) {
@@ -85,7 +94,7 @@
     const usageUnit = currentUnit();
     const delta = recent.total - earlier.total;
     const percent = earlier.total > 0 ? ' (' + signed(delta / earlier.total * 100, number) + '%)' : '';
-    summary.textContent = (sampleLoaded ? 'Illustrative sample. ' : '') +
+    summary.textContent = (sampleLoaded ? 'Illustrative inputs, including any edits to the sample. ' : '') +
       'Total ' + utility.name.toLowerCase() + ' bill change: ' + signed(delta, money) + percent + '.';
     metrics.replaceChildren();
     changes.replaceChildren();
@@ -145,7 +154,6 @@
   });
 
   form.addEventListener('input', () => {
-    sampleLoaded = false;
     report.hidden = true;
     error.hidden = true;
   });
