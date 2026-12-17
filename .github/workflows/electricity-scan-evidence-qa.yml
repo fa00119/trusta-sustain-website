@@ -66,7 +66,7 @@ jobs:
             }
             await page.getByRole('button', {name:'Analyze bills'}).click();
             assert.doesNotMatch(await summary.innerText(), /Illustrative inputs/);
-            assert.deepEqual(await page.evaluate(() => window.scanModes), ['sample', 'sample', 'manual']);
+            assert.deepEqual(await page.evaluate(() => window.scanModes), ['sample', 'sample', 'sample', 'sample', 'sample', 'manual']);
             await page.getByRole('link', {name:'Turn this into a decision brief'}).click();
             assert.equal(new URL(page.url()).hash, '#brief');
             await page.getByRole('link', {name:'See a sample report'}).first().click();
