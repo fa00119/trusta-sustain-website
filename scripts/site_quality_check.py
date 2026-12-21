@@ -3,6 +3,7 @@
 from html.parser import HTMLParser
 from pathlib import Path
 import sys
+import json
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = [
@@ -110,6 +111,88 @@ for name in [
 ]:
     if not (ROOT / name).is_file():
         errors.append(f"Missing core asset: {name}")
+
+# Ensure the core product and brand pages retain search metadata.
+class SEOInspector(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.in_head = False
+        self.in_title = False
+        self.in_schema = False
+        self.titles = []
+        self.meta = {}
+        self.canonicals = []
+        self.schema = []
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "head":
+            self.in_head = True
+        if not self.in_head:
+            return
+        if tag == "title":
+            self.in_title = True
+            self.titles.append("")
+        if tag == "meta":
+            key = a.get("name") or a.get("property")
+            if key:
+                self.meta.setdefault(key, []).append(a.get("content", ""))
+        if tag == "link" and a.get("rel") == "canonical":
+            self.canonicals.append(a.get("href", ""))
+        if tag == "script" and a.get("type") == "application/ld+json":
+            self.in_schema = True
+            self.schema.append("")
+    def handle_endtag(self, tag):
+        if tag == "head":
+            self.in_head = False
+        elif tag == "title":
+            self.in_title = False
+        elif tag == "script":
+            self.in_schema = False
+    def handle_data(self, value):
+        if self.in_title:
+            self.titles[-1] += value
+        if self.in_schema:
+            self.schema[-1] += value
+
+seo_titles = set()
+for page in ("index.html", "orbit.html", "poweros.html", "conform.html", "hydromemory.html"):
+    canonical = "https://trusta-sustain.com/" + ("" if page == "index.html" else page)
+    source = ROOT / page
+    if not source.is_file():
+        errors.append(f"SEO: missing page {page}")
+        continue
+    seo = SEOInspector()
+    seo.feed(source.read_text(encoding="utf-8"))
+    if len(seo.titles) != 1 or not seo.titles[0].strip():
+        errors.append(f"SEO: {page} requires one non-empty title")
+        continue
+    title = seo.titles[0].strip()
+    if title in seo_titles:
+        errors.append(f"SEO: duplicate title on {page}")
+    seo_titles.add(title)
+    description = seo.meta.get("description", [])
+    if len(description) != 1 or not description[0].strip():
+        errors.append(f"SEO: {page} requires one non-empty description")
+        continue
+    if seo.canonicals != [canonical]:
+        errors.append(f"SEO: {page} canonical mismatch")
+    expected = {"og:title": title, "og:description": description[0], "og:url": canonical,
+                "og:type": "website", "og:site_name": "Trusta Sustain"}
+    for key, value in expected.items():
+        if seo.meta.get(key) != [value]:
+            errors.append(f"SEO: {page} missing or inconsistent {key}")
+    if page == "index.html":
+        try:
+            nodes = [node for raw in seo.schema for node in json.loads(raw).get("@graph", [])]
+            org = next(node for node in nodes if node.get("@type") == "Organization")
+            website = next(node for node in nodes if node.get("@type") == "WebSite")
+            if not (org.get("url") == website.get("url") == canonical
+                    and org.get("@id")
+                    and website.get("publisher", {}).get("@id") == org["@id"]):
+                errors.append("SEO: homepage organization/site schema links are inconsistent")
+        except (ValueError, TypeError, AttributeError, StopIteration):
+            errors.append("SEO: homepage structured data is missing or invalid")
+
 if errors:
     for err in errors:
         print("FAIL:", err)
