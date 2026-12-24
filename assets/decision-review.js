@@ -20,7 +20,7 @@
     }
     const realization = actual / forecast;
     if (!Number.isFinite(realization)) return 'The values are outside the supported ratio range.';
-    const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+    const format = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 17 });
     const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
     return `${format.format(actual)} ${unit} measured versus ${format.format(forecast)} predicted. Realization: ${percent.format(realization)} (based on your entries).`;
   }
