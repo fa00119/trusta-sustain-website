@@ -165,7 +165,7 @@
     const fits = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
     const amount = value => Number.isFinite(value) && Math.abs(value) <= 1000000000;
     return record && (record.sample === undefined || record.sample === true) && validMonth(record.month) && fits(record.site, 80) && fits(record.decision, 140) &&
-      Object.hasOwn(labels, record.status) && amount(record.forecast) && record.forecast >= 0 &&
+      typeof record.status === 'string' && Object.hasOwn(labels, record.status) && amount(record.forecast) && record.forecast >= 0 &&
       (record.status === 'measured' ? amount(record.measured) : record.measured === null) &&
       typeof record.next === 'string' && record.next.length <= 200;
   }
