@@ -141,7 +141,13 @@
     render();
   });
   month.addEventListener('change', () => { form.reset(); render(); });
-  site.addEventListener('change', render);
+  site.addEventListener('change', () => {
+    if (editing && site.value && editing.site !== site.value) {
+      form.reset();
+      feedback.textContent = 'The site filter changed. Editing ended without saving changes.';
+    }
+    render();
+  });
 
   get('portfolio-demo').addEventListener('click', () => {
     const existing = new Set(records.map(recordKey));
