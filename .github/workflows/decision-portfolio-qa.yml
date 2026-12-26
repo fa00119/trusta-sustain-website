@@ -40,6 +40,19 @@ jobs:
             const entered = { month: '2026-10', site: 'Illustrative Site A', decision: 'QA fixture',
               status: 'measured', forecast: 500, measured: 350, next: '' };
             await page.locator('#portfolio-demo').click();
+            const siteFilter = page.locator('#portfolio-site');
+            await siteFilter.selectOption('Illustrative Site A');
+            await page.getByRole('button', { name: /Edit Cooling controls/ }).click();
+            const remove = page.locator('#portfolio-remove');
+            assert(await remove.isVisible());
+            await siteFilter.selectOption('Illustrative Site B');
+            assert(await remove.isHidden());
+            assert.equal(await page.locator('#portfolio-form [name=decision]').inputValue(), '');
+            await siteFilter.selectOption('');
+            await importRecords([{ ...entered, decision: 'Malformed status', status: ['pending'], measured: null }]);
+            await page.getByText(/Could not open this file/).waitFor();
+            assert.equal(await rows.getByText('Malformed status', { exact: false }).count(), 0);
+            console.log('Mobile site switch and malformed status rejection passed');
             await importRecords([entered]);
             await rows.getByText(/QA fixture/).waitFor();
             assert.deepEqual(await metrics.locator('strong').allTextContents(),
