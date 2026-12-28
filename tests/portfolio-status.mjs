@@ -33,4 +33,14 @@ try {
   await upload('measured', {month:'2026-12',forecast:0.29,measured:-1.15});
   await page.getByText(/Saved records opened/).waitFor();
   assert.deepEqual(await metrics.allTextContents(),['$0.29','-$1.15','$0.29']);
+  const downloadRecords = async () => {
+    const pending = page.waitForEvent('download');
+    await page.click('#portfolio-export');
+    return JSON.parse(await readFile(await (await pending).path(), 'utf8')).records;
+  };
+  const snapshot = await downloadRecords();
+  await feedback.evaluate(node => { node.textContent = ''; });
+  await upload('approved', {decision:'Extra field', privateNote:'synthetic-hidden-marker'});
+  await feedback.filter({hasText:/Could not open|Saved records/}).waitFor();
+  assert.deepEqual(await downloadRecords(), snapshot, 'Unexpected fields must not travel in shared JSON');
 } finally { await browser.close(); }
