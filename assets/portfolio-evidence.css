@@ -26,3 +26,6 @@
   .sample-sheet + .sample-sheet { break-before: page; }
   body, main, main * { background: white !important; color: black !important; }
 }
+
+/* Shared button display rules must respect the portfolio editor state. */
+#portfolio-remove[hidden], #portfolio-basis-label[hidden] { display: none !important; }

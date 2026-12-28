@@ -16,6 +16,16 @@
     { month: demoMonth, site: 'Illustrative Site B', decision: 'Shift scheduling', status: 'pending', forecast: 600, measured: null, next: 'Obtain production volumes by shift.' }
   ].map(record => ({ ...record, sample: true }));
   let records = [];
+  const maxBytes = 2000000;
+  const exportBlob = rows => new Blob([JSON.stringify({ version: 1, records: rows })], { type: 'application/json' });
+  function commitRecords(rows) {
+    if (exportBlob(rows).size > maxBytes) {
+      feedback.textContent = 'Combined portfolio exceeds 2 MB. No changes saved. Export the current portfolio and start a separate tab.';
+      return false;
+    }
+    records = rows;
+    return true;
+  }
   let editing = null;
 
   function cell(tag, content) {
@@ -33,7 +43,7 @@
     const visible = all.filter(record => !selected || record.site === selected);
     const totals = (group, prefix) => {
       const outcomes = group.filter(record => record.status === 'measured');
-      const sum = (group, key) => group.reduce((total, record) => total + record[key], 0);
+      const sum = (group, key) => group.reduce((total, record) => total + Math.round(record[key] * 100), 0) / 100;
       return [
         ['Forecast · approved and recorded', dollars.format(sum(group.filter(record => record.status !== 'pending'), 'forecast'))],
         ['Measured · recorded outcomes', outcomes.length ? dollars.format(sum(outcomes, 'measured')) : '—'],
@@ -124,12 +134,16 @@
       feedback.textContent = 'Enter a site and decision name.';
       return;
     }
+    if (!validRecord(record)) {
+      feedback.textContent = 'Check the decision details and enter amounts in whole cents.';
+      return;
+    }
     if (records.some(item => item !== editing && recordKey(item) === recordKey(record))) {
       feedback.textContent = 'This decision already exists for the selected site and month. Edit the existing record.';
       return;
     }
-    if (editing) records[records.indexOf(editing)] = record;
-    else records.push(record);
+    const updated = editing ? records.map(item => item === editing ? record : item) : [...records, record];
+    if (!commitRecords(updated)) return;
     form.reset();
     feedback.textContent = 'Decision saved in this tab.';
     render();
@@ -141,18 +155,25 @@
     render();
   });
   month.addEventListener('change', () => { form.reset(); render(); });
-  site.addEventListener('change', render);
+  site.addEventListener('change', () => {
+    if (editing && site.value && editing.site !== site.value) {
+      form.reset();
+      feedback.textContent = 'The site filter changed. Editing ended without saving changes.';
+    }
+    render();
+  });
 
   get('portfolio-demo').addEventListener('click', () => {
     const existing = new Set(records.map(recordKey));
-    records.push(...demo.filter(record => !existing.has(recordKey(record))).map(record => ({ ...record })));
+    const additions = demo.filter(record => !existing.has(recordKey(record))).map(record => ({ ...record }));
+    if (!commitRecords([...records, ...additions])) return;
     month.value = demoMonth;
     form.reset();
     feedback.textContent = 'Illustrative records loaded. These are sample projects.';
     render();
   });
   get('portfolio-export').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify({ version: 1, records }, null, 2)], { type: 'application/json' });
+    const blob = exportBlob(records);
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -161,11 +182,16 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
+  // Version 1 exports must never carry invisible metadata from imported rows.
+  const recordFields = new Set(['month', 'site', 'decision', 'status', 'forecast', 'measured', 'next', 'sample']);
   function validRecord(record) {
+    if (!record || typeof record !== 'object' || Array.isArray(record) ||
+        Object.keys(record).some(key => !recordFields.has(key))) return false;
     const fits = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
-    const amount = value => Number.isFinite(value) && Math.abs(value) <= 1000000000;
+    const amount = value => Number.isFinite(value) && Math.abs(value) <= 1000000000 &&
+      Math.round(value * 100) / 100 === value;
     return record && (record.sample === undefined || record.sample === true) && validMonth(record.month) && fits(record.site, 80) && fits(record.decision, 140) &&
-      Object.hasOwn(labels, record.status) && amount(record.forecast) && record.forecast >= 0 &&
+      typeof record.status === 'string' && Object.hasOwn(labels, record.status) && amount(record.forecast) && record.forecast >= 0 &&
       (record.status === 'measured' ? amount(record.measured) : record.measured === null) &&
       typeof record.next === 'string' && record.next.length <= 200;
   }
@@ -176,7 +202,7 @@
     input.value = '';
     if (!file) return;
     try {
-      if (file.size > 2000000) throw Error('File too large.');
+      if (file.size > maxBytes) throw Error('File too large.');
       const saved = JSON.parse(await file.text());
       if (saved.version !== 1 || !Array.isArray(saved.records) || !saved.records.every(validRecord)) throw Error('Invalid format.');
       const merged = new Map(records.map(record => [recordKey(record), record]));
@@ -184,7 +210,7 @@
         const key = recordKey(record);
         if (!merged.has(key)) merged.set(key, { ...record, site: record.site.trim(), decision: record.decision.trim() });
       }
-      records = [...merged.values()];
+      if (!commitRecords([...merged.values()])) return;
       if (saved.records.length) month.value = saved.records.map(record => record.month).sort().at(-1);
       form.reset();
       feedback.textContent = 'Saved records opened. Existing records with the same month, site and decision were kept.';
