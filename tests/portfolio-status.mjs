@@ -43,4 +43,25 @@ try {
   await upload('approved', {decision:'Extra field', privateNote:'synthetic-hidden-marker'});
   await feedback.filter({hasText:/Could not open|Saved records/}).waitFor();
   assert.deepEqual(await downloadRecords(), snapshot, 'Unexpected fields must not travel in shared JSON');
+  // UTF-8 byte size differs from character count. Keep the visible month small.
+  const batch = (prefix, count) => Buffer.from(JSON.stringify({version:1,
+    records:Array.from({length:count}, (_,i) => ({...row, month:i?'2025-01':'2027-01',
+      decision:prefix+i, next:'水'.repeat(200), status:'approved'}))}));
+  const openBatch = async buffer => {
+    await feedback.evaluate(node => { node.textContent = ''; });
+    await page.setInputFiles('#portfolio-import',{name:'batch.json',mimeType:'application/json',buffer});
+    await feedback.filter({hasText:/Saved records|2 MB/}).waitFor({timeout:5000});
+  };
+  await openBatch(batch('First',2500));
+  const saved = await downloadRecords();
+  assert.equal(saved.length, snapshot.length + 2500);
+  const pending = page.waitForEvent('download');
+  await page.click('#portfolio-export');
+  const bytes = await readFile(await (await pending).path());
+  assert.ok(bytes.length <= 2000000, 'Export exceeds import limit: '+bytes.length);
+  await openBatch(bytes);
+  assert.match(await feedback.innerText(), /Saved records/);
+  await openBatch(batch('Second',500));
+  assert.match(await feedback.innerText(), /2 MB/);
+  assert.deepEqual(await downloadRecords(),saved);
 } finally { await browser.close(); }
