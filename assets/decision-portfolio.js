@@ -171,7 +171,11 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
+  // Version 1 exports must never carry invisible metadata from imported rows.
+  const recordFields = new Set(['month', 'site', 'decision', 'status', 'forecast', 'measured', 'next', 'sample']);
   function validRecord(record) {
+    if (!record || typeof record !== 'object' || Array.isArray(record) ||
+        Object.keys(record).some(key => !recordFields.has(key))) return false;
     const fits = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
     const amount = value => Number.isFinite(value) && Math.abs(value) <= 1000000000 &&
       Math.round(value * 100) / 100 === value;
