@@ -16,6 +16,16 @@
     { month: demoMonth, site: 'Illustrative Site B', decision: 'Shift scheduling', status: 'pending', forecast: 600, measured: null, next: 'Obtain production volumes by shift.' }
   ].map(record => ({ ...record, sample: true }));
   let records = [];
+  const maxBytes = 2000000;
+  const exportBlob = rows => new Blob([JSON.stringify({ version: 1, records: rows })], { type: 'application/json' });
+  function commitRecords(rows) {
+    if (exportBlob(rows).size > maxBytes) {
+      feedback.textContent = 'Combined portfolio exceeds 2 MB. No changes saved. Export the current portfolio and start a separate tab.';
+      return false;
+    }
+    records = rows;
+    return true;
+  }
   let editing = null;
 
   function cell(tag, content) {
@@ -132,8 +142,8 @@
       feedback.textContent = 'This decision already exists for the selected site and month. Edit the existing record.';
       return;
     }
-    if (editing) records[records.indexOf(editing)] = record;
-    else records.push(record);
+    const updated = editing ? records.map(item => item === editing ? record : item) : [...records, record];
+    if (!commitRecords(updated)) return;
     form.reset();
     feedback.textContent = 'Decision saved in this tab.';
     render();
@@ -155,14 +165,15 @@
 
   get('portfolio-demo').addEventListener('click', () => {
     const existing = new Set(records.map(recordKey));
-    records.push(...demo.filter(record => !existing.has(recordKey(record))).map(record => ({ ...record })));
+    const additions = demo.filter(record => !existing.has(recordKey(record))).map(record => ({ ...record }));
+    if (!commitRecords([...records, ...additions])) return;
     month.value = demoMonth;
     form.reset();
     feedback.textContent = 'Illustrative records loaded. These are sample projects.';
     render();
   });
   get('portfolio-export').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify({ version: 1, records }, null, 2)], { type: 'application/json' });
+    const blob = exportBlob(records);
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -191,7 +202,7 @@
     input.value = '';
     if (!file) return;
     try {
-      if (file.size > 2000000) throw Error('File too large.');
+      if (file.size > maxBytes) throw Error('File too large.');
       const saved = JSON.parse(await file.text());
       if (saved.version !== 1 || !Array.isArray(saved.records) || !saved.records.every(validRecord)) throw Error('Invalid format.');
       const merged = new Map(records.map(record => [recordKey(record), record]));
@@ -199,7 +210,7 @@
         const key = recordKey(record);
         if (!merged.has(key)) merged.set(key, { ...record, site: record.site.trim(), decision: record.decision.trim() });
       }
-      records = [...merged.values()];
+      if (!commitRecords([...merged.values()])) return;
       if (saved.records.length) month.value = saved.records.map(record => record.month).sort().at(-1);
       form.reset();
       feedback.textContent = 'Saved records opened. Existing records with the same month, site and decision were kept.';
