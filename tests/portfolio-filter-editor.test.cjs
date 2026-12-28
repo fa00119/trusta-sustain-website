@@ -19,7 +19,7 @@ function get(id) {
 }
 get('portfolio-form').elements = { namedItem: get };
 vm.runInNewContext(fs.readFileSync('assets/decision-portfolio.js', 'utf8'), {
-  document: { getElementById: get, createElement: element }, Option: element, queueMicrotask
+  document: { getElementById: get, createElement: element }, Option: element, queueMicrotask, Blob
 });
 const filter = get('portfolio-site');
 const rows = get('portfolio-rows');
