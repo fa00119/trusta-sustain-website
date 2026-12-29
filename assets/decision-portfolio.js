@@ -8,7 +8,8 @@
   const labels = { pending: 'Awaiting evidence', approved: 'Approved', measured: 'Outcome recorded' };
   const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
   const validMonth = value => typeof value === 'string' && /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(value);
-  const recordKey = record => JSON.stringify([record.month, record.site.trim().toLowerCase(), record.decision.trim().toLowerCase()]);
+  const siteKey = name => name.trim().toLowerCase();
+  const recordKey = record => JSON.stringify([record.month, siteKey(record.site), record.decision.trim().toLowerCase()]);
   const demoMonth = '2026-10';
   const demo = [
     { month: demoMonth, site: 'Illustrative Site A', decision: 'Cooling controls', status: 'measured', forecast: 2400, measured: 1680, next: 'Confirm persistence in next month’s meter data.' },
@@ -36,11 +37,16 @@
 
   function render() {
     const all = records.filter(record => record.month === month.value);
-    const sites = [...new Set(all.map(record => record.site))].sort();
-    const selected = sites.includes(site.value) ? site.value : '';
+    const names = new Map();
+    for (const record of all) {
+      const key = siteKey(record.site);
+      if (!names.has(key)) names.set(key, record.site);
+    }
+    const sites = [...names.values()].sort();
+    const selected = names.get(siteKey(site.value)) || '';
     site.replaceChildren(new Option('All sites', ''), ...sites.map(name => new Option(name, name)));
     site.value = selected;
-    const visible = all.filter(record => !selected || record.site === selected);
+    const visible = all.filter(record => !selected || siteKey(record.site) === siteKey(selected));
     const totals = (group, prefix) => {
       const outcomes = group.filter(record => record.status === 'measured');
       const sum = (group, key) => group.reduce((total, record) => total + Math.round(record[key] * 100), 0) / 100;
@@ -156,7 +162,7 @@
   });
   month.addEventListener('change', () => { form.reset(); render(); });
   site.addEventListener('change', () => {
-    if (editing && site.value && editing.site !== site.value) {
+    if (editing && site.value && siteKey(editing.site) !== siteKey(site.value)) {
       form.reset();
       feedback.textContent = 'The site filter changed. Editing ended without saving changes.';
     }
