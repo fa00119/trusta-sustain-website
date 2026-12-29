@@ -2,6 +2,7 @@ name: Decision portfolio browser QA
 on:
   pull_request:
     paths:
+      - tests/portfolio-status.mjs
       - decision-portfolio.html
       - assets/decision-portfolio.js
       - assets/portfolio-evidence.css
@@ -97,3 +98,4 @@ jobs:
             await browser.close();
           }
           JS
+      - run: node tests/portfolio-status.mjs
