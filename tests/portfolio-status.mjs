@@ -64,4 +64,9 @@ try {
   await openBatch(batch('Second',500));
   assert.match(await feedback.innerText(), /2 MB/);
   assert.deepEqual(await downloadRecords(),saved);
+  await openBatch(Buffer.from(JSON.stringify({version:1, records:['North','north','NORTH','West'].map((site,i) =>
+    ({...row, month:'2029-01', site, decision:'D'+i, status:'measured',forecast:100, measured:80}))})));
+  await page.selectOption('#portfolio-site','North');
+  assert.equal(await page.locator('#portfolio-site option').count(),3);
+  assert.deepEqual(await metrics.allTextContents(),['$300.00','$240.00','$300.00']);
 } finally { await browser.close(); }
