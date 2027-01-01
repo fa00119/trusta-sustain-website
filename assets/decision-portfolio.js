@@ -212,8 +212,15 @@
       const saved = JSON.parse(await file.text());
       if (saved.version !== 1 || !Array.isArray(saved.records) || !saved.records.every(validRecord)) throw Error('Invalid format.');
       const merged = new Map(records.map(record => [recordKey(record), record]));
+      const incoming = new Map();
       for (const record of saved.records) {
         const key = recordKey(record);
+        const prior = incoming.get(key);
+        if (prior && ['status', 'forecast', 'measured', 'next', 'sample'].some(field => prior[field] !== record[field])) {
+          feedback.textContent = 'Conflicting rows for the same month, site and decision. Resolve duplicates in the file. No records were imported.';
+          return;
+        }
+        incoming.set(key, record);
         if (!merged.has(key)) merged.set(key, { ...record, site: record.site.trim(), decision: record.decision.trim() });
       }
       if (!commitRecords([...merged.values()])) return;
