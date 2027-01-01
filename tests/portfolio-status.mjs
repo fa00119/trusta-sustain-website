@@ -60,6 +60,22 @@ try {
     assert.match(await feedback.innerText(), /Conflicting rows/);
     assert.deepEqual(await downloadRecords(),snapshot);
   }
+  // Capture the generated Blob in-page for repeated export checks.
+  // Keep native downloads below for the file round trip.
+  const inspectExport = () => page.evaluate(async () => {
+    const create = URL.createObjectURL;
+    const click = HTMLAnchorElement.prototype.click;
+    let blob;
+    try {
+      URL.createObjectURL = value => { blob = value; return create.call(URL,value); };
+      HTMLAnchorElement.prototype.click = () => {};
+      document.getElementById('portfolio-export').click();
+      return JSON.parse(await blob.text()).records;
+    } finally {
+      URL.createObjectURL = create;
+      HTMLAnchorElement.prototype.click = click;
+    }
+  });
   const existing = snapshot.find(r => r.site === 'A' && r.decision === 'Cooling');
   assert.ok(existing);
   for (const patch of [{forecast:2500}, {sample:undefined}, {status:'approved'}]) {
@@ -67,7 +83,7 @@ try {
       same, {...existing,site:' a ',decision:'COOLING',...patch}
     ]})));
     assert.match(await feedback.innerText(), /Conflicting rows with an existing decision/);
-    assert.deepEqual(await downloadRecords(),snapshot);
+    assert.deepEqual(await inspectExport(),snapshot);
   }
   await openBatch(batch('First',2500));
   const saved = await downloadRecords();
