@@ -52,7 +52,7 @@ try {
     await page.setInputFiles('#portfolio-import',{name:'batch.json',mimeType:'application/json',buffer});
     await feedback.filter({hasText:/Saved records|2 MB|Conflicting rows/}).waitFor({timeout:5000});
   };
-  const same = {...row, month:'2028-03', site:'East', decision:'Fans', status:'measured', forecast:100, measured:80};
+  const same = {next:'', month:'2028-03', site:'East', decision:'Fans', status:'measured', forecast:100, measured:80};
   for (const patch of [{measured:-20}, {sample:true}, {forecast:110}, {next:'Check again'}]) {
     await openBatch(Buffer.from(JSON.stringify({version:1, records:[
       {...same,decision:'Unrelated'}, same, {...same,site:' east ',decision:'FANS',...patch}
