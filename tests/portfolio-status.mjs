@@ -60,6 +60,15 @@ try {
     assert.match(await feedback.innerText(), /Conflicting rows/);
     assert.deepEqual(await downloadRecords(),snapshot);
   }
+  const existing = snapshot.find(r => r.site === 'A' && r.decision === 'Cooling');
+  assert.ok(existing);
+  for (const patch of [{forecast:2500}, {sample:undefined}, {status:'approved'}]) {
+    await openBatch(Buffer.from(JSON.stringify({version:1, records:[
+      same, {...existing,site:' a ',decision:'COOLING',...patch}
+    ]})));
+    assert.match(await feedback.innerText(), /Conflicting rows with an existing decision/);
+    assert.deepEqual(await downloadRecords(),snapshot);
+  }
   await openBatch(batch('First',2500));
   const saved = await downloadRecords();
   assert.equal(saved.length, snapshot.length + 2500);
