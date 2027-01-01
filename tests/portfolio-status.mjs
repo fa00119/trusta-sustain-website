@@ -50,8 +50,41 @@ try {
   const openBatch = async buffer => {
     await feedback.evaluate(node => { node.textContent = ''; });
     await page.setInputFiles('#portfolio-import',{name:'batch.json',mimeType:'application/json',buffer});
-    await feedback.filter({hasText:/Saved records|2 MB/}).waitFor({timeout:5000});
+    await feedback.filter({hasText:/Saved records|2 MB|Conflicting rows/}).waitFor({timeout:5000});
   };
+  const same = {next:'', month:'2028-03', site:'East', decision:'Fans', status:'measured', forecast:100, measured:80};
+  for (const patch of [{measured:-20}, {sample:true}, {forecast:110}, {next:'Check again'}]) {
+    await openBatch(Buffer.from(JSON.stringify({version:1, records:[
+      {...same,decision:'Unrelated'}, same, {...same,site:' east ',decision:'FANS',...patch}
+    ]})));
+    assert.match(await feedback.innerText(), /Conflicting rows/);
+    assert.deepEqual(await downloadRecords(),snapshot);
+  }
+  // Capture the generated Blob in-page for repeated export checks.
+  // Keep native downloads below for the file round trip.
+  const inspectExport = () => page.evaluate(async () => {
+    const create = URL.createObjectURL;
+    const click = HTMLAnchorElement.prototype.click;
+    let blob;
+    try {
+      URL.createObjectURL = value => { blob = value; return create.call(URL,value); };
+      HTMLAnchorElement.prototype.click = () => {};
+      document.getElementById('portfolio-export').click();
+      return JSON.parse(await blob.text()).records;
+    } finally {
+      URL.createObjectURL = create;
+      HTMLAnchorElement.prototype.click = click;
+    }
+  });
+  const existing = snapshot.find(r => r.site === 'A' && r.decision === 'Cooling');
+  assert.ok(existing);
+  for (const patch of [{forecast:2500}, {sample:undefined}, {status:'approved'}]) {
+    await openBatch(Buffer.from(JSON.stringify({version:1, records:[
+      same, {...existing,site:' a ',decision:'COOLING',...patch}
+    ]})));
+    assert.match(await feedback.innerText(), /Conflicting rows with an existing decision/);
+    assert.deepEqual(await inspectExport(),snapshot);
+  }
   await openBatch(batch('First',2500));
   const saved = await downloadRecords();
   assert.equal(saved.length, snapshot.length + 2500);
@@ -64,4 +97,9 @@ try {
   await openBatch(batch('Second',500));
   assert.match(await feedback.innerText(), /2 MB/);
   assert.deepEqual(await downloadRecords(),saved);
+  await openBatch(Buffer.from(JSON.stringify({version:1, records:['North','north','NORTH','West'].map((site,i) =>
+    ({...row, month:'2029-01', site, decision:'D'+i, status:'measured',forecast:100, measured:80}))})));
+  await page.selectOption('#portfolio-site','North');
+  assert.equal(await page.locator('#portfolio-site option').count(),3);
+  assert.deepEqual(await metrics.allTextContents(),['$300.00','$240.00','$300.00']);
 } finally { await browser.close(); }
