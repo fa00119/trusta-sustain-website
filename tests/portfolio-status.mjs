@@ -50,8 +50,16 @@ try {
   const openBatch = async buffer => {
     await feedback.evaluate(node => { node.textContent = ''; });
     await page.setInputFiles('#portfolio-import',{name:'batch.json',mimeType:'application/json',buffer});
-    await feedback.filter({hasText:/Saved records|2 MB/}).waitFor({timeout:5000});
+    await feedback.filter({hasText:/Saved records|2 MB|Conflicting rows/}).waitFor({timeout:5000});
   };
+  const same = {...row, month:'2028-03', site:'East', decision:'Fans', status:'measured', forecast:100, measured:80};
+  for (const patch of [{measured:-20}, {sample:true}, {forecast:110}, {next:'Check again'}]) {
+    await openBatch(Buffer.from(JSON.stringify({version:1, records:[
+      {...same,decision:'Unrelated'}, same, {...same,site:' east ',decision:'FANS',...patch}
+    ]})));
+    assert.match(await feedback.innerText(), /Conflicting rows/);
+    assert.deepEqual(await downloadRecords(),snapshot);
+  }
   await openBatch(batch('First',2500));
   const saved = await downloadRecords();
   assert.equal(saved.length, snapshot.length + 2500);
